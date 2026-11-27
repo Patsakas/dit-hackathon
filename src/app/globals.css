@@ -1,25 +1,175 @@
 @import "tailwindcss";
 
+/*
+ * UNIFY design tokens: ίδια ταυτότητα με το βίντεο παρουσίασης.
+ * Κανόνες (docs/accessibility-rules.md):
+ *  - Κίτρινο ΜΟΝΟ ως φόντο με μαύρο κείμενο, ποτέ κείμενο σε λευκό.
+ *  - Κείμενο ≥ 4.5:1, περιγράμματα/focus/εικονίδια ≥ 3:1 (όλα τα ζευγάρια παρακάτω ελέγχθηκαν).
+ *  - Οι προτιμήσεις του χρήστη μπαίνουν στο <html> από το AccessibilityProvider:
+ *    --text-scale, data-contrast="high", data-motion="reduce", data-targets="large".
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter);
+  --bg: #f4f1ea; /* πέτρα */
+  --surface: #ffffff;
+  --surface-2: #eeebe4;
+  --ink: #111418; /* μελάνι: 16:1 */
+  --ink-2: #3d434b; /* δευτερεύον κείμενο: 8.8:1 */
+  --line: #6b717a; /* περιγράμματα: 4.4:1 */
+  --accent: #0b4da2; /* μπλε προσβασιμότητας: 7:1 */
+  --on-accent: #ffffff;
+  --yellow: #ffd21f; /* απτική όδευση: μόνο φόντο */
+  --on-yellow: #111418; /* 12.8:1 */
+  --danger: #a4161a; /* 7.8:1 */
+  --danger-bg: #fdecea;
+  --success: #1d6b35; /* 6.5:1 */
+  --focus: #0b4da2;
+  --border-w: 2px;
+  --target: 44px;
+  --text-scale: 1;
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not([data-contrast="high"]) {
+    --bg: #111418;
+    --surface: #1b1f25;
+    --surface-2: #242a32;
+    --ink: #f3f1ec;
+    --ink-2: #c5c9cf;
+    --line: #8a9099;
+    --accent: #8db8ff;
+    --on-accent: #111418;
+    --danger: #ff8a80;
+    --danger-bg: #3a1716;
+    --success: #7ad19a;
+    --focus: #ffd21f;
+    color-scheme: dark;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-inter), Arial, Helvetica, sans-serif;
+/* Υψηλή αντίθεση: μαύρο σε λευκό, παχύτερα περιγράμματα. */
+:root[data-contrast="high"] {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #ffffff;
+  --ink: #000000;
+  --ink-2: #000000;
+  --line: #000000;
+  --accent: #002a80;
+  --on-accent: #ffffff;
+  --danger: #7a0000;
+  --danger-bg: #ffffff;
+  --success: #004d1a;
+  --focus: #000000;
+  --border-w: 3px;
+}
+
+:root[data-targets="large"] {
+  --target: 64px;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-yellow: var(--yellow);
+  --color-on-yellow: var(--on-yellow);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-success: var(--success);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-fira);
+}
+
+/* Βασικά στυλ σε @layer base, ώστε να τα παρακάμπτουν οι Tailwind utilities (π.χ. ButtonLink). */
+@layer base {
+  /* textScale: όλα τα μεγέθη είναι σε rem, οπότε μεγαλώνουν μαζί (WCAG 1.4.4). */
+  html {
+    font-size: calc(100% * var(--text-scale));
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-inter), system-ui, sans-serif;
+    line-height: 1.5;
+    /* Με μεγάλα γράμματα σε στενή οθόνη: σπάσιμο λέξης αντί για οριζόντιο scroll (WCAG 1.4.4, 1.4.10). */
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+
+  /* Κουμπιά και links μπορούν να στενέψουν όσο χρειάζεται (αλλιώς η μεγαλύτερη λέξη ορίζει το πλάτος). */
+  button,
+  a {
+    overflow-wrap: anywhere;
+  }
+
+  /* Τα fieldset από προεπιλογή δεν στενεύουν κάτω από το περιεχόμενό τους. */
+  fieldset {
+    min-width: 0;
+  }
+
+  /* Τίτλοι που παίρνουν focus προγραμματιστικά (για τον screen reader): χωρίς περίγραμμα. */
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
+
+  /* Ορατό focus παντού (WCAG 2.4.7), με αντίθεση ≥ 3:1. */
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+  }
+
+  /* Κάρτα-επιλογή με κρυφό radio μέσα: το focus φαίνεται στην κάρτα. */
+  .ring-within:has(:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+  }
+
+  a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+}
+
+/* Μείωση κίνησης: από το σύστημα ή από τις ρυθμίσεις του χρήστη. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+:root[data-motion="reduce"] *,
+:root[data-motion="reduce"] *::before,
+:root[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Components layer: οι utilities (π.χ. min-h-28) μπορούν να τα παρακάμψουν. */
+@layer components {
+  /* Στόχοι αφής: ≥ 44px, ≥ 64px με largeTargets. */
+  .target {
+    min-height: var(--target);
+    min-width: var(--target);
+  }
+
+  /* Υφή απτικής όδευσης (διακοσμητική), όπως στο βίντεο. */
+  .tactile {
+    background-color: var(--yellow);
+    background-image: radial-gradient(circle at center, rgb(0 0 0 / 0.07) 0 5px, transparent 6px);
+    background-size: 28px 28px;
+  }
 }
