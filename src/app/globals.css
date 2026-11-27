@@ -1,31 +1,70 @@
 @import "tailwindcss";
 
-@import "./themes.css";
-
 /*
- * UNIFY design tokens.
- *  - Τα χρώματα, οι γραμματοσειρές, οι γωνίες και το πάχος εικονιδίων κάθε παραλλαγής είναι στο themes.css
- *    (data-theme στο <html>, ή σε ένα στοιχείο για προεπισκόπηση). Χωρίς data-theme: «Απτική όδευση».
- *  - Κείμενο ≥ 4.5:1, περιγράμματα/focus/εικονίδια ≥ 3:1: ελέγχονται για ΚΑΘΕ θέμα.
+ * UNIFY design tokens: «Κίτρινο, ώριμο».
+ * Το κίτρινο της απτικής όδευσης (όπως στο βίντεο) μένει ΜΟΝΟ ως υπογραφή: πρώτη οθόνη, σήμα, focus στο σκούρο.
+ * Κανόνες (docs/accessibility-rules.md):
+ *  - Κίτρινο μόνο ως φόντο με μαύρο κείμενο, ποτέ κείμενο σε λευκό.
+ *  - Κείμενο ≥ 4.5:1, περιγράμματα/focus/εικονίδια ≥ 3:1. Ελέγχθηκαν όλα τα ζευγάρια:
+ *    ελάχιστη αντίθεση κειμένου 6.5:1 (ανοιχτό) και 7.0:1 (σκούρο).
  *  - Οι προτιμήσεις του χρήστη μπαίνουν στο <html> από το AccessibilityProvider:
  *    --text-scale, data-contrast="high", data-motion="reduce", data-targets="large".
  */
 :root {
+  --bg: #f7f6f2;
+  --surface: #ffffff;
+  --surface-2: #eeece6;
+  --ink: #14171c;
+  --ink-2: #4a4f57;
+  --line: #767b83;
+  --accent: #0b4da2; /* μπλε προσβασιμότητας */
+  --on-accent: #ffffff;
+  --primary: #14171c; /* κύρια κουμπιά: μαύρα */
+  --on-primary: #ffffff;
+  --primary-border: #14171c;
+  --hero: #ffd21f; /* απτική όδευση: μόνο φόντο, με μαύρο κείμενο */
+  --on-hero: #14171c;
+  --hero-dots: transparent;
+  --mark-accent: #ffd21f;
+  --danger: #a4161a;
+  --danger-bg: #fbeceb;
+  --success: #1d6b35;
+  --focus: #0b4da2;
+
+  --display-font: var(--font-commissioner), system-ui, sans-serif;
+  --body-font: var(--font-inter), system-ui, sans-serif;
+  --font-weight-black: 700; /* τίτλοι: έντονοι αλλά όχι «βαριοί» */
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 10px;
+  --radius-3xl: 14px;
+  --border-w: 1.5px;
+  --icon-stroke: 1.8;
   --target: 44px;
   --text-scale: 1;
+  color-scheme: light;
 }
 
-/* Σκούρο θέμα του συστήματος: μόνο για το προεπιλεγμένο θέμα. Τα άλλα θέματα είναι σταθερά. */
+/* Σκούρα εκδοχή: ακολουθεί τη ρύθμιση του συστήματος. Η ζώνη γίνεται σκούρα (όχι εκτυφλωτικό κίτρινο),
+   και το κίτρινο μένει στο σήμα και στο focus. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]):not([data-contrast="high"]) {
-    --bg: #111418;
-    --surface: #1b1f25;
-    --surface-2: #242a32;
-    --ink: #f3f1ec;
-    --ink-2: #c5c9cf;
-    --line: #8a9099;
+  :root:not([data-contrast="high"]) {
+    --bg: #121418;
+    --surface: #1a1d23;
+    --surface-2: #23272f;
+    --ink: #f2f1ed;
+    --ink-2: #b9bec7;
+    --line: #7d838d;
     --accent: #8db8ff;
-    --on-accent: #111418;
+    --on-accent: #121418;
+    --primary: #f2f1ed;
+    --on-primary: #121418;
+    --primary-border: #f2f1ed;
+    --hero: #1a1d23;
+    --on-hero: #f2f1ed;
+    --hero-mark-bars: #ffd21f;
+    --mark-accent: #ffd21f;
     --danger: #ff8a80;
     --danger-bg: #3a1716;
     --success: #7ad19a;
@@ -34,7 +73,7 @@
   }
 }
 
-/* Υψηλή αντίθεση: πάνω από ΚΑΘΕ θέμα. Μαύρο σε λευκό, παχύτερα περιγράμματα. */
+/* Υψηλή αντίθεση: πάνω από όλα. Μαύρο σε λευκό, παχύτερα περιγράμματα. */
 :root[data-contrast="high"] {
   --bg: #ffffff;
   --surface: #ffffff;
@@ -164,13 +203,13 @@
     min-width: var(--target);
   }
 
-  /* Η «ζώνη» της αρχικής και των ειδοποιήσεων. Στο θέμα «Απτική όδευση» έχει την υφή του βίντεο. */
+  /* Η «ζώνη» της αρχικής και των ειδοποιήσεων (κίτρινη στο ανοιχτό, σκούρα στο σκούρο). */
   .hero-band {
     background-color: var(--hero);
     background-image: radial-gradient(circle at center, var(--hero-dots) 0 5px, transparent 6px);
     background-size: 28px 28px;
     color: var(--on-hero);
-    /* Στη ζώνη, οι μπάρες του σήματος «κόβονται» στο χρώμα της ζώνης. */
-    --mark-bars: var(--hero);
+    /* Στη ζώνη, οι μπάρες του σήματος «κόβονται» στο χρώμα της ζώνης (στο σκούρο: κίτρινες). */
+    --mark-bars: var(--hero-mark-bars, var(--hero));
   }
 }

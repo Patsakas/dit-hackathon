@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ButtonLink } from "@/components/ui/button";
@@ -97,10 +96,6 @@ export function Welcome() {
             ))}
           </ul>
         </section>
-
-        <p className="text-ink-2">
-          Για την ομάδα: <Link href="/themes">παραλλαγές εμφάνισης</Link> για να διαλέξουμε.
-        </p>
       </div>
     </div>
   );
