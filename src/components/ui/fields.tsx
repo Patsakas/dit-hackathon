@@ -130,7 +130,7 @@ export function ChoiceGroup<T extends string>({
             <li key={choice.value}>
               <label
                 className={`target flex cursor-pointer items-center gap-4 rounded-2xl p-4 [border-width:var(--border-w)] border-solid ${
-                  checked ? "border-ink bg-yellow text-on-yellow" : "border-line bg-surface text-ink hover:bg-surface-2"
+                  checked ? "border-primary-border bg-primary text-on-primary" : "border-line bg-surface text-ink hover:bg-surface-2"
                 } ring-within`}
               >
                 <input
@@ -144,7 +144,7 @@ export function ChoiceGroup<T extends string>({
                 <span
                   aria-hidden="true"
                   className={`grid size-8 shrink-0 place-items-center rounded-full [border-width:var(--border-w)] border-solid ${
-                    checked ? "border-ink bg-ink text-yellow" : "border-line bg-surface"
+                    checked ? "border-on-primary bg-on-primary text-primary" : "border-line bg-surface"
                   }`}
                 >
                   {checked ? <CheckIcon className="size-5" /> : null}
@@ -152,7 +152,7 @@ export function ChoiceGroup<T extends string>({
                 <span className="flex flex-col">
                   <span className="text-lg font-bold">{choice.label}</span>
                   {choice.description ? (
-                    <span className={checked ? "text-on-yellow" : "text-ink-2"}>{choice.description}</span>
+                    <span className={checked ? "text-on-primary" : "text-ink-2"}>{choice.description}</span>
                   ) : null}
                 </span>
               </label>
@@ -198,18 +198,18 @@ export function Switch({
         aria-describedby={description ? `${id}-desc` : undefined}
         onClick={() => onChange(!checked)}
         className={`target inline-flex shrink-0 items-center gap-2 rounded-full px-3 font-semibold [border-width:var(--border-w)] border-solid ${
-          checked ? "border-ink bg-yellow text-on-yellow" : "border-line bg-surface-2 text-ink"
+          checked ? "border-primary-border bg-primary text-on-primary" : "border-line bg-surface-2 text-ink"
         }`}
       >
         <span
           aria-hidden="true"
           className={`relative h-6 w-11 rounded-full [border-width:var(--border-w)] border-solid ${
-            checked ? "border-ink bg-ink" : "border-line bg-surface"
+            checked ? "border-on-primary bg-on-primary" : "border-line bg-surface"
           }`}
         >
           <span
             className={`absolute top-0.5 size-4 rounded-full transition-[left] ${
-              checked ? "left-[1.35rem] bg-yellow" : "left-0.5 bg-line"
+              checked ? "left-[1.35rem] bg-primary" : "left-0.5 bg-line"
             }`}
           />
         </span>

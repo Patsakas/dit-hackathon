@@ -11,12 +11,13 @@ function Svg({ className = "size-6", children }: IconProps & { children: React.R
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={2.2}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
       focusable="false"
       className={`shrink-0 ${className}`}
+      // Το πάχος γραμμής το ορίζει το θέμα (λεπτότερο = πιο «ενήλικο»).
+      style={{ strokeWidth: "var(--icon-stroke, 2)" }}
     >
       {children}
     </svg>
@@ -125,7 +126,7 @@ export const SettingsIcon = (p: IconProps) => (
   </Svg>
 );
 
-/** Το σήμα του UNIFY (φούσκα με μπάρες ομιλίας), όπως στο βίντεο. Διακοσμητικό. */
+/** Το σήμα του UNIFY (φούσκα με μπάρες ομιλίας), όπως στο βίντεο. Διακοσμητικό. Χρώμα μπαρών από το θέμα. */
 export function UnifyMark({ className = "h-8 w-9" }: IconProps) {
   return (
     <svg viewBox="0 0 120 110" aria-hidden="true" focusable="false" className={className}>
@@ -133,9 +134,11 @@ export function UnifyMark({ className = "h-8 w-9" }: IconProps) {
         fill="currentColor"
         d="M20 8 H100 A14 14 0 0 1 114 22 V68 A14 14 0 0 1 100 82 H54 L30 104 L33 82 H20 A14 14 0 0 1 6 68 V22 A14 14 0 0 1 20 8 Z"
       />
-      <rect x="38" y="33" width="10" height="24" rx="5" fill="#ffd21f" />
-      <rect x="55" y="23" width="10" height="44" rx="5" fill="#ffd21f" />
-      <rect x="72" y="30" width="10" height="30" rx="5" fill="#ffd21f" />
+      <g style={{ fill: "var(--mark-bars, var(--mark-accent))" }}>
+        <rect x="38" y="33" width="10" height="24" rx="5" />
+        <rect x="55" y="23" width="10" height="44" rx="5" />
+        <rect x="72" y="30" width="10" height="30" rx="5" />
+      </g>
     </svg>
   );
 }

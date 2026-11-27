@@ -196,7 +196,7 @@ export function Conversation({ params }: { params: Promise<{ conversationId: str
       </div>
 
       {speech.speakingId ? (
-        <div className="flex items-center justify-between gap-3 rounded-2xl bg-yellow p-3 text-on-yellow">
+        <div className="flex items-center justify-between gap-3 rounded-2xl bg-primary p-3 text-on-primary">
           <p className="font-semibold">Εκφώνηση μηνύματος…</p>
           <Button variant="secondary" onClick={speech.stop}>
             Σταμάτα την εκφώνηση

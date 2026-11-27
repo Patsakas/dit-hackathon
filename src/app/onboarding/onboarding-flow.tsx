@@ -191,7 +191,7 @@ export function OnboardingFlow() {
                   <li key={option.id}>
                     <label
                       className={`target ring-within flex cursor-pointer items-center gap-4 rounded-2xl p-4 [border-width:var(--border-w)] border-solid ${
-                        checked ? "border-ink bg-yellow text-on-yellow" : "border-line bg-surface hover:bg-surface-2"
+                        checked ? "border-primary-border bg-primary text-on-primary" : "border-line bg-surface hover:bg-surface-2"
                       }`}
                     >
                       <input
@@ -205,7 +205,7 @@ export function OnboardingFlow() {
                       <span
                         aria-hidden="true"
                         className={`grid size-8 shrink-0 place-items-center rounded-lg [border-width:var(--border-w)] border-solid ${
-                          checked ? "border-ink bg-ink text-yellow" : "border-line bg-surface"
+                          checked ? "border-on-primary bg-on-primary text-primary" : "border-line bg-surface"
                         }`}
                       >
                         {checked ? <CheckIcon className="size-5" /> : null}

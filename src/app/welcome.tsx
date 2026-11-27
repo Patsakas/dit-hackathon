@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ButtonLink } from "@/components/ui/button";
@@ -39,10 +40,10 @@ export function Welcome() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <section aria-labelledby="welcome-title" className="tactile px-4 py-10 text-on-yellow sm:px-8 sm:py-14">
+      <section aria-labelledby="welcome-title" className="hero-band px-4 py-10 sm:px-8 sm:py-14">
         <div className="mx-auto flex max-w-3xl flex-col gap-5">
-          <UnifyMark className="h-16 w-[4.4rem] text-ink" />
-          <PageTitle id="welcome-title" className="text-on-yellow! sm:text-6xl!" focusOnMount={false}>
+          <UnifyMark className="h-16 w-[4.4rem]" />
+          <PageTitle id="welcome-title" className="text-on-hero! sm:text-6xl!" focusOnMount={false}>
             Η επικοινωνία δεν πρέπει να έχει εμπόδια.
           </PageTitle>
           <p className="max-w-2xl text-xl font-semibold">
@@ -96,6 +97,10 @@ export function Welcome() {
             ))}
           </ul>
         </section>
+
+        <p className="text-ink-2">
+          Για την ομάδα: <Link href="/themes">παραλλαγές εμφάνισης</Link> για να διαλέξουμε.
+        </p>
       </div>
     </div>
   );

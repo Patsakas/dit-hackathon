@@ -1,36 +1,23 @@
 @import "tailwindcss";
 
+@import "./themes.css";
+
 /*
- * UNIFY design tokens: ίδια ταυτότητα με το βίντεο παρουσίασης.
- * Κανόνες (docs/accessibility-rules.md):
- *  - Κίτρινο ΜΟΝΟ ως φόντο με μαύρο κείμενο, ποτέ κείμενο σε λευκό.
- *  - Κείμενο ≥ 4.5:1, περιγράμματα/focus/εικονίδια ≥ 3:1 (όλα τα ζευγάρια παρακάτω ελέγχθηκαν).
+ * UNIFY design tokens.
+ *  - Τα χρώματα, οι γραμματοσειρές, οι γωνίες και το πάχος εικονιδίων κάθε παραλλαγής είναι στο themes.css
+ *    (data-theme στο <html>, ή σε ένα στοιχείο για προεπισκόπηση). Χωρίς data-theme: «Απτική όδευση».
+ *  - Κείμενο ≥ 4.5:1, περιγράμματα/focus/εικονίδια ≥ 3:1: ελέγχονται για ΚΑΘΕ θέμα.
  *  - Οι προτιμήσεις του χρήστη μπαίνουν στο <html> από το AccessibilityProvider:
  *    --text-scale, data-contrast="high", data-motion="reduce", data-targets="large".
  */
 :root {
-  --bg: #f4f1ea; /* πέτρα */
-  --surface: #ffffff;
-  --surface-2: #eeebe4;
-  --ink: #111418; /* μελάνι: 16:1 */
-  --ink-2: #3d434b; /* δευτερεύον κείμενο: 8.8:1 */
-  --line: #6b717a; /* περιγράμματα: 4.4:1 */
-  --accent: #0b4da2; /* μπλε προσβασιμότητας: 7:1 */
-  --on-accent: #ffffff;
-  --yellow: #ffd21f; /* απτική όδευση: μόνο φόντο */
-  --on-yellow: #111418; /* 12.8:1 */
-  --danger: #a4161a; /* 7.8:1 */
-  --danger-bg: #fdecea;
-  --success: #1d6b35; /* 6.5:1 */
-  --focus: #0b4da2;
-  --border-w: 2px;
   --target: 44px;
   --text-scale: 1;
-  color-scheme: light;
 }
 
+/* Σκούρο θέμα του συστήματος: μόνο για το προεπιλεγμένο θέμα. Τα άλλα θέματα είναι σταθερά. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-contrast="high"]) {
+  :root:not([data-theme]):not([data-contrast="high"]) {
     --bg: #111418;
     --surface: #1b1f25;
     --surface-2: #242a32;
@@ -47,7 +34,7 @@
   }
 }
 
-/* Υψηλή αντίθεση: μαύρο σε λευκό, παχύτερα περιγράμματα. */
+/* Υψηλή αντίθεση: πάνω από ΚΑΘΕ θέμα. Μαύρο σε λευκό, παχύτερα περιγράμματα. */
 :root[data-contrast="high"] {
   --bg: #ffffff;
   --surface: #ffffff;
@@ -57,11 +44,19 @@
   --line: #000000;
   --accent: #002a80;
   --on-accent: #ffffff;
+  --primary: #000000;
+  --on-primary: #ffffff;
+  --primary-border: #000000;
+  --hero: #ffffff;
+  --on-hero: #000000;
+  --hero-dots: transparent;
+  --mark-accent: #ffffff;
   --danger: #7a0000;
   --danger-bg: #ffffff;
   --success: #004d1a;
   --focus: #000000;
   --border-w: 3px;
+  color-scheme: light;
 }
 
 :root[data-targets="large"] {
@@ -77,13 +72,16 @@
   --color-line: var(--line);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
-  --color-yellow: var(--yellow);
-  --color-on-yellow: var(--on-yellow);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-border: var(--primary-border);
+  --color-hero: var(--hero);
+  --color-on-hero: var(--on-hero);
   --color-danger: var(--danger);
   --color-danger-bg: var(--danger-bg);
   --color-success: var(--success);
-  --font-sans: var(--font-inter);
-  --font-display: var(--font-fira);
+  --font-sans: var(--body-font);
+  --font-display: var(--display-font);
 }
 
 /* Βασικά στυλ σε @layer base, ώστε να τα παρακάμπτουν οι Tailwind utilities (π.χ. ButtonLink). */
@@ -96,11 +94,11 @@
   body {
     background: var(--bg);
     color: var(--ink);
-    font-family: var(--font-inter), system-ui, sans-serif;
+    font-family: var(--body-font);
     line-height: 1.5;
     /* Με μεγάλα γράμματα σε στενή οθόνη: σπάσιμο λέξης αντί για οριζόντιο scroll (WCAG 1.4.4, 1.4.10). */
     overflow-wrap: break-word;
-    hyphens: auto;
+    /* Χωρίς αυτόματο συλλαβισμό: δυσκολεύει την ανάγνωση (π.χ. δυσλεξία). */
   }
 
   /* Κουμπιά και links μπορούν να στενέψουν όσο χρειάζεται (αλλιώς η μεγαλύτερη λέξη ορίζει το πλάτος). */
@@ -166,10 +164,13 @@
     min-width: var(--target);
   }
 
-  /* Υφή απτικής όδευσης (διακοσμητική), όπως στο βίντεο. */
-  .tactile {
-    background-color: var(--yellow);
-    background-image: radial-gradient(circle at center, rgb(0 0 0 / 0.07) 0 5px, transparent 6px);
+  /* Η «ζώνη» της αρχικής και των ειδοποιήσεων. Στο θέμα «Απτική όδευση» έχει την υφή του βίντεο. */
+  .hero-band {
+    background-color: var(--hero);
+    background-image: radial-gradient(circle at center, var(--hero-dots) 0 5px, transparent 6px);
     background-size: 28px 28px;
+    color: var(--on-hero);
+    /* Στη ζώνη, οι μπάρες του σήματος «κόβονται» στο χρώμα της ζώνης. */
+    --mark-bars: var(--hero);
   }
 }

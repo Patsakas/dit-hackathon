@@ -20,7 +20,7 @@ const BASE =
 
 const VARIANTS: Record<ButtonVariant, string> = {
   // Κίτρινο μόνο ως φόντο, με μαύρο κείμενο και περίγραμμα.
-  primary: "bg-yellow text-on-yellow border-ink hover:brightness-95",
+  primary: "bg-primary text-on-primary border-primary-border hover:brightness-95",
   accent: "bg-accent text-on-accent border-accent hover:brightness-110",
   secondary: "bg-surface text-ink border-ink-2 hover:bg-surface-2",
   quiet: "bg-transparent text-accent border-transparent underline underline-offset-4 hover:bg-surface-2",

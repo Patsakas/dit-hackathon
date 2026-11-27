@@ -98,7 +98,7 @@ export function DiscoverList() {
                       {person.interests.map((interest) => (
                         <li
                           key={interest}
-                          className="rounded-full bg-surface-2 px-3 py-1 text-sm font-semibold [border-width:var(--border-w)] border-solid border-line"
+                          className="rounded-lg bg-surface-2 px-3 py-1 text-sm font-semibold [border-width:var(--border-w)] border-solid border-line"
                         >
                           {interest}
                         </li>

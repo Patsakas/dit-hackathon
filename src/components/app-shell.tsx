@@ -26,7 +26,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <AnnouncerProvider>
       <a
         href="#main"
-        className="sr-only z-50 rounded-2xl bg-yellow px-5 py-3 font-bold text-on-yellow focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+        className="sr-only z-50 rounded-2xl bg-primary px-5 py-3 font-bold text-on-primary focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
       >
         Μετάβαση στο περιεχόμενο
       </a>
@@ -81,7 +81,7 @@ function MainNav() {
                 href={href}
                 aria-current={current ? "page" : undefined}
                 className={`target flex flex-col items-center justify-center gap-1 px-1 py-2 text-sm font-semibold no-underline md:flex-row md:justify-start md:gap-3 md:rounded-2xl md:px-4 md:text-base ${
-                  current ? "bg-yellow text-on-yellow" : "text-ink hover:bg-surface-2"
+                  current ? "bg-primary text-on-primary" : "text-ink hover:bg-surface-2"
                 }`}
               >
                 <Icon className="size-7 md:size-6" />
@@ -101,7 +101,7 @@ function VisualAlertBanner() {
   const { current, dismiss } = useVisualAlert();
   if (!current) return null;
   return (
-    <div className="tactile sticky top-0 z-40 flex items-center justify-between gap-3 border-b-[length:var(--border-w)] border-ink px-4 py-3 text-on-yellow">
+    <div className="hero-band sticky top-0 z-40 flex items-center justify-between gap-3 border-b-[length:var(--border-w)] border-ink px-4 py-3">
       <p key={current.id} className="font-bold">
         {current.text}
       </p>
