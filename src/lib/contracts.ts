@@ -1,0 +1,108 @@
+/**
+ * ΚΟΙΝΑ INTERFACES ΥΠΗΡΕΣΙΩΝ: το «συμβόλαιο» ανάμεσα στα branches.
+ *
+ *  - DataService   → υλοποιεί το branch `backend`   (src/features/data)
+ *  - BridgeService → υλοποιεί το branch `ai-bridge` (src/features/bridge)
+ *  - Το branch `frontend` τα ΚΑΤΑΝΑΛΩΝΕΙ μέσω `@/features/data` και `@/features/bridge`.
+ *
+ * Στο main υπάρχουν mock υλοποιήσεις που δουλεύουν, ώστε όλοι να ξεκινήσουν αμέσως.
+ * Κανόνες αλλαγών: ίδιοι με το src/lib/types.ts (μόνο προσθήκες, με συμφωνία).
+ */
+
+import type {
+  AccessibilityProfile,
+  AccessiblePlace,
+  Conversation,
+  LiveEvent,
+  LiveRoom,
+  Message,
+  NewMessage,
+  PublicProfile,
+  VoiceOption,
+} from "./types";
+
+export type Unsubscribe = () => void;
+
+export interface DataService {
+  // ── Ταυτότητα (demo login για το hackathon) ──
+  listDemoAccounts(): Promise<PublicProfile[]>;
+  signInAsDemo(userId: string): Promise<PublicProfile>;
+  getCurrentUser(): Promise<PublicProfile | null>;
+  signOut(): Promise<void>;
+
+  // ── Προφίλ ──
+  getProfile(userId: string): Promise<PublicProfile | null>;
+  updateMyProfile(patch: Partial<Omit<PublicProfile, "id" | "verified">>): Promise<PublicProfile>;
+  /** Μόνο του τρέχοντος χρήστη. Δεν υπάρχει (σκόπιμα) τρόπος να διαβάσεις το profile άλλου. */
+  getMyAccessibilityProfile(): Promise<AccessibilityProfile | null>;
+  saveMyAccessibilityProfile(profile: AccessibilityProfile): Promise<void>;
+
+  // ── Ανακάλυψη ──
+  /** Χρήστες με visibleInDiscover=true, εκτός από εμένα και όσους έχω μπλοκάρει. */
+  listDiscover(): Promise<PublicProfile[]>;
+
+  // ── Συνομιλίες ──
+  listConversations(): Promise<Conversation[]>;
+  getOrCreateConversation(otherUserId: string): Promise<Conversation>;
+  listMessages(conversationId: string): Promise<Message[]>;
+  sendMessage(input: NewMessage): Promise<Message>;
+  /** Realtime: καλείται για κάθε ΝΕΟ μήνυμα (και δικό μου). */
+  subscribeToMessages(conversationId: string, onMessage: (message: Message) => void): Unsubscribe;
+
+  // ── Live mode (transport πραγματικού χρόνου, χωρίς αποθήκευση) ──
+  joinLiveRoom(roomId: string, onEvent: (event: LiveEvent) => void): LiveRoom;
+
+  // ── Ασφάλεια ──
+  blockUser(userId: string): Promise<void>;
+  reportUser(userId: string, reason: string): Promise<void>;
+
+  // ── Χώροι (P2) ──
+  listPlaces(): Promise<AccessiblePlace[]>;
+}
+
+export interface SpeakOptions {
+  voiceId?: string;
+  /** 0.5–2, default 1 */
+  rate?: number;
+}
+
+export interface ListenCallbacks {
+  /** Ενδιάμεσο κείμενο όσο μιλάει ο χρήστης (για ζωντανούς υπότιτλους). */
+  onPartial?(text: string): void;
+  /** Τελικό κείμενο μιας φράσης. */
+  onFinal(text: string): void;
+  onError?(error: Error): void;
+  /** Καλείται όταν σταματήσει η ακρόαση (για οποιονδήποτε λόγο). */
+  onEnd?(): void;
+}
+
+export interface ListenOptions {
+  /** default "el-GR" */
+  lang?: string;
+  /** true = συνεχής ακρόαση (live mode), false = μία φράση (υπαγόρευση μηνύματος) */
+  continuous?: boolean;
+}
+
+export interface ListenHandle {
+  stop(): void;
+}
+
+export interface BridgeService {
+  // ── Κείμενο → Ομιλία ──
+  /** Επιστρέφει όταν τελειώσει η εκφώνηση. Αν αποτύχει, ΔΕΝ πετάει: το κείμενο μένει ορατό. */
+  speak(text: string, options?: SpeakOptions): Promise<void>;
+  stopSpeaking(): void;
+  listVoices(): Promise<VoiceOption[]>;
+
+  // ── Ομιλία → Κείμενο ──
+  isListeningSupported(): boolean;
+  listen(callbacks: ListenCallbacks, options?: ListenOptions): ListenHandle;
+
+  // ── AI βοηθοί ──
+  /** 3 σύντομες προτάσεις απάντησης. Ο χρήστης ΠΑΝΤΑ επιβεβαιώνει πριν σταλεί. */
+  suggestReplies(history: Message[], myUserId: string): Promise<string[]>;
+  /** Απλοποίηση σε Εύκολη Ανάγνωση χωρίς αλλαγή νοήματος. */
+  simplify(text: string): Promise<string>;
+  /** Περιγραφή εικόνας στα ελληνικά (alt text). */
+  describeImage(imageUrl: string): Promise<string>;
+}
