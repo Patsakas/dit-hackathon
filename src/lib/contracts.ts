@@ -46,6 +46,14 @@ export interface DataService {
   getOrCreateConversation(otherUserId: string): Promise<Conversation>;
   listMessages(conversationId: string): Promise<Message[]>;
   sendMessage(input: NewMessage): Promise<Message>;
+  /**
+   * Ανεβάζει την αρχική ηχογράφηση ενός φωνητικού μηνύματος (από `ListenCallbacks.onAudio`)
+   * και επιστρέφει αναφορά για το `NewMessage.audioUrl`. Την ακούνε ΜΟΝΟ τα μέλη της συνομιλίας.
+   * Όταν διαβάζεις μηνύματα (`listMessages`, `subscribeToMessages`), το `audioUrl` είναι ΗΔΗ
+   * έτοιμο για αναπαραγωγή (π.χ. signed URL). Αν το upload αποτύχει, το μήνυμα στέλνεται
+   * χωρίς `audioUrl`: το κείμενο αρκεί. Βλ. docs/communication-contract.md §3.3
+   */
+  uploadVoiceNote(conversationId: string, audio: Blob): Promise<string>;
   /** Realtime: καλείται για κάθε ΝΕΟ μήνυμα (και δικό μου). */
   subscribeToMessages(conversationId: string, onMessage: (message: Message) => void): Unsubscribe;
 
@@ -74,6 +82,11 @@ export interface ListenCallbacks {
   onError?(error: Error): void;
   /** Καλείται όταν σταματήσει η ακρόαση (για οποιονδήποτε λόγο). */
   onEnd?(): void;
+  /**
+   * Η αρχική ηχογράφηση (μόνο με `recordAudio: true`), μία φορά, πριν από το `onEnd`.
+   * Αν η υλοποίηση δεν υποστηρίζει ηχογράφηση, δεν καλείται ποτέ (το μήνυμα στέλνεται μόνο με κείμενο).
+   */
+  onAudio?(audio: Blob): void;
 }
 
 export interface ListenOptions {
@@ -81,6 +94,8 @@ export interface ListenOptions {
   lang?: string;
   /** true = συνεχής ακρόαση (live mode), false = μία φράση (υπαγόρευση μηνύματος) */
   continuous?: boolean;
+  /** Κράτα και την αρχική ηχογράφηση για φωνητικό μήνυμα (βλ. `onAudio`). Όχι στο live. */
+  recordAudio?: boolean;
 }
 
 export interface ListenHandle {

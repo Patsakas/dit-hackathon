@@ -3,7 +3,8 @@
 **Αποστολή:** Δύο άνθρωποι με εντελώς διαφορετικούς τρόπους επικοινωνίας κάνουν μια **κανονική, γρήγορη συζήτηση**. Εσύ φτιάχνεις το Universal Communication Engine και το **Live mode**, δηλαδή το demo στη σκηνή.
 
 **Ιδιοκτησία:** `src/features/bridge/**`, `src/app/api/ai/**`, `src/app/live/**`, `src/app/voice/**`.
-**Υλοποιείς:** το `BridgeService` από `src/lib/contracts.ts` και τον κανόνα `planDelivery` (`delivery.ts`).
+**Υλοποιείς:** το `BridgeService` από `src/lib/contracts.ts` και τους κανόνες `planDelivery` / `planLiveDelivery` (`delivery.ts`).
+**Συμβόλαιο επικοινωνίας:** [`docs/communication-contract.md`](../communication-contract.md): όλα τα ζευγάρια, το format των `/api/ai/*`, η ηχογράφηση (`recordAudio` / `onAudio`), ο διακόπτης «Είμαστε στον ίδιο χώρο». Το `npm run check:contract` πρέπει να μένει πράσινο.
 **Κανόνας:** το `src/features/bridge/index.ts` χρησιμοποιεί τις cloud υπηρεσίες, με **fallback** στο `mock.ts` (browser speech) αν αποτύχουν. Το demo δεν πρέπει να «σπάσει» ποτέ.
 
 > ⏱️ **Ώρα 0:** δοκίμασε τις ελληνικές φωνές και την αναγνώριση ελληνικών **πριν** γράψεις οτιδήποτε άλλο. Δεν υποστηρίζουν όλες οι υπηρεσίες καλά τα ελληνικά.

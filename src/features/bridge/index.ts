@@ -10,4 +10,4 @@ import type { BridgeService } from "@/lib/contracts";
 import { mockBridge } from "./mock";
 
 export const bridge: BridgeService = mockBridge;
-export { planDelivery, type DeliveryPlan } from "./delivery";
+export { planDelivery, planLiveDelivery, type DeliveryPlan, type LiveDeliveryPlan } from "./delivery";

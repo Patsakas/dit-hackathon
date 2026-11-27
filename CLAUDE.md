@@ -17,12 +17,14 @@
 Αν η εργασία απαιτεί αλλαγή σε αρχείο άλλου branch, **σταμάτα και ρώτα τον χρήστη**. Μην την κάνεις.
 
 ## 2. Κοινά αρχεία: δεν τα αλλάζεις χωρίς ρητή άδεια
-`src/lib/types.ts`, `src/lib/contracts.ts`, `src/lib/demo-data.ts`, `package.json`, `README.md`, `CLAUDE.md`, `AGENTS.md`, `.github/**`
+`src/lib/types.ts`, `src/lib/contracts.ts`, `src/lib/demo-data.ts`, `src/lib/scenarios.ts`, `scripts/check-contract.mjs`, `package.json`, `README.md`, `CLAUDE.md`, `AGENTS.md`, `docs/*.md`, `.github/**`
 - Μόνο **προσθήκες** (νέα optional πεδία ή μέθοδοι). Ποτέ μετονομασία ή διαγραφή.
 - Πριν αλλάξεις κάτι, ρώτα τον χρήστη αν το συμφώνησε η ομάδα. Του θυμίζεις να γίνει merge στο `main` αμέσως.
 - Νέο npm dependency: ρώτα πρώτα, και πρόσθεσέ το με `npm install <pkg>` (όχι χειροκίνητα).
 
 ## 3. Αρχιτεκτονική: πώς επικοινωνούν τα κομμάτια
+- **Πριν αγγίξεις μηνύματα, live mode, φωνή ή AI:** διάβασε το `docs/communication-contract.md` (ai-bridge ↔ backend, όλα τα ζευγάρια, π.χ. κωφός ↔ τυφλός). Το ai-bridge και το backend δεν καλούν ποτέ απευθείας το ένα το άλλο: συναντιούνται στο `Message`, στο `LiveEvent` και στην ηχογράφηση. Το frontend εκτελεί το `DeliveryPlan` / `LiveDeliveryPlan` που του δίνει το `planDelivery` / `planLiveDelivery`.
+- Ποτέ κώδικας «ανά ζευγάρι αναπηριών». Η απόδοση εξαρτάται **μόνο** από το προφίλ του παραλήπτη.
 - Δεδομένα **μόνο** μέσω `import { data } from "@/features/data"`.
 - AI/φωνή **μόνο** μέσω `import { bridge, planDelivery } from "@/features/bridge"`.
 - Ποτέ μην κάνεις import απευθείας `mock.ts`, Supabase client ή AI SDK από άλλο feature ή από σελίδες.
@@ -70,8 +72,9 @@
 
 ## 7. Πριν από κάθε commit/push
 ```bash
-npm run lint && npm run build
+npm run lint && npm run check:contract && npm run build
 ```
+Το `check:contract` τρέχει όλα τα ζευγάρια επικοινωνίας (`src/lib/scenarios.ts`). Αν αποτύχει, **δεν** αλλάζεις το σενάριο για να περάσει: ή διορθώνεις τον κώδικα, ή (με συμφωνία της ομάδας) αλλάζεις μαζί σενάριο + κώδικα + `docs/communication-contract.md`.
 Το lint περιέχει κανόνες `jsx-a11y` (alt, labels, ρόλοι, πληκτρολόγιο). Μην τους απενεργοποιείς με `eslint-disable`: διόρθωσε τον κώδικα.
 Πριν από merge στο `main`: και το **τεστ των 10 λεπτών** με screen reader (`docs/accessibility-rules.md` §7).
 Μικρά, συχνά commits με prefix το branch: `frontend: ...`, `backend: ...`, `ai: ...`.

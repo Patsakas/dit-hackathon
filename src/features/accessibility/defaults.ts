@@ -19,9 +19,10 @@ export function defaultPreferencesFor(needs: AccessibilityNeeds): AccessibilityP
   return {
     // Τυφλός ή δυσκολία στα χέρια → φωνή. Μη ομιλών → κείμενο.
     sendMode: nonSpeaking ? "text" : blind || limitedHands ? "voice" : "text",
-    receiveText: blind ? "audio" : "text",
+    // Κωφοτυφλός (τυφλός + κωφός): ΟΛΑ ως κείμενο, που το screen reader στέλνει σε οθόνη braille. Ποτέ ήχος.
+    receiveText: blind && !deaf ? "audio" : "text",
     receiveVoice: deaf ? "text" : blind ? "audio" : hardOfHearing ? "both" : "both",
-    autoPlayAudio: blind,
+    autoPlayAudio: blind && !deaf,
     easyRead: needs.cognitive === "easy_read",
     smartReplies: nonSpeaking || limitedHands,
     textScale: lowVision ? 1.5 : 1,

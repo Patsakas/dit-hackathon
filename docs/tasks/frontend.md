@@ -4,6 +4,7 @@
 
 **Ιδιοκτησία:** `src/app/**` (εκτός `api/`, `live/`, `voice/`, `places/`), `src/features/accessibility/**`, `src/components/**`, `globals.css`, `layout.tsx`.
 **Καταναλώνεις:** `data` από `@/features/data`, `bridge` και `planDelivery` από `@/features/bridge` (βλ. `src/lib/contracts.ts`).
+**Συμβόλαιο επικοινωνίας:** [`docs/communication-contract.md`](../communication-contract.md). Εκτελείς **όλα** τα πεδία του `DeliveryPlan`: `announce` → `aria-live`, `isTranscript` → ετικέτα «Μεταγραφή φωνής», `visualAlert`, `audioSource`, `easyRead` (§10 εκεί, με παράδειγμα κώδικα).
 Δουλεύεις πάνω στα **mocks**. Στο merge θα δουλέψει αυτόματα με το πραγματικό backend/AI.
 
 > 💡 Για τοπικό τεστ: άνοιξε 2 καρτέλες, μπες ως **Μαρία** στη μία και ως **Δημήτρης** στην άλλη. Τα μηνύματα περνάνε ζωντανά (mock realtime).

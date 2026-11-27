@@ -206,6 +206,19 @@ export const mockData: DataService = {
     return message;
   },
 
+  async uploadVoiceNote(conversationId, audio) {
+    const me = requireUserId();
+    const conv = load().conversations.find((c) => c.id === conversationId);
+    if (!conv?.memberIds.includes(me)) throw new Error("Δεν είσαι μέλος αυτής της συνομιλίας.");
+    // Mock: data URL μέσα στο localStorage (λίγα δευτερόλεπτα ήχου χωράνε). Το Supabase: private bucket.
+    return new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error ?? new Error("Η ηχογράφηση δεν διαβάστηκε."));
+      reader.readAsDataURL(audio);
+    });
+  },
+
   subscribeToMessages(conversationId, onMessage) {
     return onBus((e) => {
       if (e.kind === "message" && e.message.conversationId === conversationId) {

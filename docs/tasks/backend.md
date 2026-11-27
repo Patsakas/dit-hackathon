@@ -3,7 +3,8 @@
 **Αποστολή:** Πραγματικοί χρήστες, μηνύματα σε πραγματικό χρόνο ανάμεσα σε **2 διαφορετικές συσκευές**, και ασφάλεια/ιδιωτικότητα σωστά από την αρχή (δεδομένα υγείας).
 
 **Ιδιοκτησία:** `src/features/data/**`, `src/app/api/**` (εκτός `api/ai/`), `src/app/places/**`, `supabase/**`, `scripts/**`.
-**Υλοποιείς:** το `DataService` από `src/lib/contracts.ts`, ακριβώς όπως είναι.
+**Υλοποιείς:** το `DataService` από `src/lib/contracts.ts`, ακριβώς όπως είναι (και το νέο `uploadVoiceNote`).
+**Συμβόλαιο επικοινωνίας:** [`docs/communication-contract.md`](../communication-contract.md). Αποθηκεύεις και μεταφέρεις τα μηνύματα και τα live events **αυτούσια**. Η μετατροπή γίνεται στον παραλήπτη, όχι σε σένα. Δες τα §3.3 (ηχογραφήσεις, signed URLs) και §7 (επανασύνδεση realtime).
 **Κανόνας:** το `src/features/data/index.ts` επιλέγει Supabase αν υπάρχουν env vars, αλλιώς **mock** (fallback για demo χωρίς internet). Το `mock.ts` δεν το σβήνεις.
 
 ---
