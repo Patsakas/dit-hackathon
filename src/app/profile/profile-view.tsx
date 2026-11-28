@@ -80,7 +80,7 @@ export function ProfileView() {
         <SectionTitle id="public-title">Έτσι σε βλέπουν οι άλλοι</SectionTitle>
         <div className="card flex flex-col gap-3 p-4">
           <div className="flex flex-wrap items-center gap-3">
-            <Avatar name={user.displayName} className="size-14 text-title2" />
+            <Avatar name={user.displayName} tone="cta" className="size-14 text-title2" />
             <div className="flex min-w-0 flex-col">
               <p className="text-title3 font-semibold">
                 {user.displayName}, {user.age}

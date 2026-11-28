@@ -80,7 +80,7 @@ export function ConversationList() {
                   href={`/chat/${conversation.id}`}
                   className="target flex items-center gap-3 px-4 py-3 text-ink no-underline hover:bg-surface-2/50"
                 >
-                  <Avatar name={name} className="size-12 text-title3" />
+                  <Avatar name={name} tone="primary" className="size-12 text-title3" />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="flex flex-wrap items-baseline justify-between gap-x-2">
                       <span className="text-headline font-semibold">{name}</span>

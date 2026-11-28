@@ -137,7 +137,7 @@ function Teacher() {
           ) : null}
         </div>
         <details className="text-lg">
-          <summary className="cursor-pointer font-bold">Πώς μαθαίνει από βίντεο</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center font-bold">Πώς μαθαίνει από βίντεο</summary>
           <ol className="mt-2 flex list-decimal flex-col gap-1 pl-6">
             <li>
               Άνοιξε σε άλλη καρτέλα ένα βίντεο ΕΝΓ, π.χ. από το κανάλι{" "}

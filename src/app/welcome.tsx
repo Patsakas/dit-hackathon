@@ -108,7 +108,7 @@ export function Welcome() {
                 aria-busy={busyId === account.id || undefined}
                 className="target flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2/50"
               >
-                <Avatar name={account.displayName} />
+                <Avatar name={account.displayName} tone="primary" />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="text-body font-semibold">
                     {busyId === account.id ? `Σύνδεση ως ${account.displayName}…` : account.displayName}

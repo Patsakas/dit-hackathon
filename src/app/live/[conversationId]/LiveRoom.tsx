@@ -24,6 +24,7 @@ import {
 import { data } from "@/features/data";
 import type { ListenHandle } from "@/lib/contracts";
 import type { AccessibilityProfile, LiveEvent, LiveRoom as Room, Message, PublicProfile } from "@/lib/types";
+import { withPerson } from "@/components/greek";
 import { playCue } from "../_components/cue";
 import { SignPanel } from "./SignPanel";
 import { button, focusRing } from "../_components/ui";
@@ -568,6 +569,8 @@ export function LiveRoom({
 
   const nameOf = (userId: string) => (userId === me.id ? "Εσύ" : (profiles[userId]?.displayName ?? "Συμμετέχων"));
   const otherNames = others.map((p) => p.displayName).join(", ");
+  // «με τον Δημήτρη» (σωστή κλίση) όταν είναι ένα άτομο, αλλιώς «με Νίκος, Μαρία».
+  const withOthers = others.length === 1 ? withPerson(others[0]) : otherNames ? `με ${otherNames}` : "";
   const otherLastFinal = [...entries].reverse().find((e) => e.senderId !== me.id);
   const liveCaptions = Object.entries(partials);
   const knownPresence = others.filter((p) => presence[p.id]);
@@ -608,10 +611,10 @@ export function LiveRoom({
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 sm:p-8">
+    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-4 sm:gap-6 sm:p-8">
       <header className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold">
-          Ζωντανή συζήτηση{otherNames ? ` με ${otherNames}` : ""}
+          Ζωντανή συζήτηση{withOthers ? ` ${withOthers}` : ""}
         </h1>
         {knownPresence.length > 0 && (
           <ul className="flex flex-wrap gap-x-6 text-lg">
@@ -625,7 +628,7 @@ export function LiveRoom({
       </header>
 
       {/* Οπτική ειδοποίηση (Κωφοί, βαρήκοοι). Χωρίς κίνηση: απλώς εμφανίζεται, και η πληροφορία είναι και στη συζήτηση. */}
-      <div className="min-h-14">
+      <div className={visualAlert ? "md:min-h-14" : "hidden md:block md:min-h-14"}>
         {visualAlert && (
           <p className="rounded-xl border-4 border-(--mark-accent) bg-(--hero) p-3 text-xl font-semibold text-(--on-hero)">
             <span aria-hidden="true">🔔 </span>

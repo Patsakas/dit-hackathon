@@ -153,7 +153,7 @@ export function PersonProfile({ params }: { params: Promise<{ userId: string }> 
   const back = (
     <Link href="/discover" className="target flex items-center gap-0.5 self-start rounded-lg pr-2 text-body text-accent no-underline">
       <BackIcon className="size-6" />
-      Άτομα
+      Γνωριμίες
     </Link>
   );
 
@@ -198,7 +198,7 @@ export function PersonProfile({ params }: { params: Promise<{ userId: string }> 
         <PageTitle className="px-1">Το προφίλ δεν είναι διαθέσιμο</PageTitle>
         <InfoNote title="Αυτό το άτομο δεν εμφανίζεται πια στα Άτομα.">Δες ποιοι άλλοι είναι κοντά σου.</InfoNote>
         <ButtonLink href="/discover" variant="primary" className="self-start">
-          Πίσω στα Άτομα
+          Πίσω στις Γνωριμίες
         </ButtonLink>
       </div>
     );
@@ -223,7 +223,7 @@ export function PersonProfile({ params }: { params: Promise<{ userId: string }> 
 
       {/* Ποιος είναι και τι ψάχνει */}
       <header className="flex flex-col items-center gap-2 text-center">
-        <Avatar name={person.displayName} className="size-20 text-large-title" />
+        <Avatar name={person.displayName} tone="primary" className="size-20 text-large-title" />
         <PageTitle>
           {person.displayName}, {person.age}
         </PageTitle>
