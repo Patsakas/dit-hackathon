@@ -74,6 +74,10 @@ const VOICE_PRESETS: Record<string, { label: string; gender: VoiceOption["gender
   "el-neutral-1": { label: "Ουδέτερη φωνή", gender: "neutral", pitch: 1 },
 };
 
+/** Οι έτοιμες προτάσεις (fallback όταν δεν απαντά το LLM). */
+export const MOCK_REPLIES_TO_QUESTION = ["Ναι, γιατί όχι!", "Όχι σήμερα, ίσως άλλη φορά", "Πες μου περισσότερα"];
+export const MOCK_REPLIES = ["Χαίρομαι πολύ!", "Κι εγώ το ίδιο", "Εσύ τι κάνεις;"];
+
 function pickGreekVoice(): SpeechSynthesisVoice | undefined {
   const voices = window.speechSynthesis.getVoices();
   return voices.find((v) => v.lang.toLowerCase().startsWith("el"));
@@ -146,10 +150,8 @@ export const mockBridge: BridgeService = {
 
   async suggestReplies(history, myUserId) {
     const last = [...history].reverse().find((m) => m.senderId !== myUserId);
-    if (last?.text.includes("?") || last?.text.includes(";")) {
-      return ["Ναι, γιατί όχι!", "Όχι σήμερα, ίσως άλλη φορά", "Πες μου περισσότερα"];
-    }
-    return ["Χαίρομαι πολύ!", "Κι εγώ το ίδιο", "Εσύ τι κάνεις;"];
+    if (last?.text.includes("?") || last?.text.includes(";")) return [...MOCK_REPLIES_TO_QUESTION];
+    return [...MOCK_REPLIES];
   },
 
   async simplify(text) {

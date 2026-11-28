@@ -13,7 +13,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { bridge, planLiveDelivery, type LiveDeliveryPlan } from "@/features/bridge";
+import { bridge, planLiveDelivery, prewarmSpeech, type LiveDeliveryPlan } from "@/features/bridge";
 import { data } from "@/features/data";
 import type { ListenHandle } from "@/lib/contracts";
 import type { AccessibilityProfile, LiveEvent, LiveRoom as Room, Message, PublicProfile } from "@/lib/types";
@@ -93,6 +93,9 @@ export function LiveRoom({
   const [alternativeOpen, setAlternativeOpen] = useState(false);
   const [showOriginal, setShowOriginal] = useState<Record<string, boolean>>({});
   const [sttSupported] = useState(() => bridge.isListeningSupported());
+  const [savedIds, setSavedIds] = useState<Record<string, true>>({});
+  const [saveStatus, setSaveStatus] = useState("");
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const roomRef = useRef<Room | null>(null);
   const profilesRef = useRef<Record<string, PublicProfile>>({ [me.id]: me });
@@ -116,6 +119,9 @@ export function LiveRoom({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const micButtonRef = useRef<HTMLButtonElement>(null);
   const endedHeadingRef = useRef<HTMLHeadingElement>(null);
+  const savingRef = useRef(false);
+  const savedConfirmRef = useRef<HTMLParagraphElement>(null);
+  const focusSavedConfirmRef = useRef(false);
 
   useEffect(() => {
     colocatedRef.current = colocated;
@@ -375,6 +381,45 @@ export function LiveRoom({
     setPhase("ended");
   };
 
+  // ── «Αποθήκευση ως μηνύματα» (contract Ι7): μόνο τα ΔΙΚΑ μου, γιατί το sendMessage στέλνει ως εμένα ──
+
+  const saveMine = async () => {
+    if (savingRef.current) return; // όχι διπλή αποθήκευση αν πατηθεί δύο φορές
+    const pending = entries.filter((e) => e.senderId === me.id && !savedIds[e.id]);
+    if (pending.length === 0) return;
+    savingRef.current = true;
+    setSaveError(null);
+    setSaveStatus("Αποθήκευση…");
+    let saved = 0;
+    for (const entry of pending) {
+      try {
+        // Ό,τι ειπώθηκε φωνητικά αποθηκεύεται ως "voice": ο παραλήπτης βλέπει «Μεταγραφή φωνής».
+        await data.sendMessage({ conversationId, kind: entry.via, text: entry.text });
+        saved++;
+        setSavedIds((current) => ({ ...current, [entry.id]: true }));
+      } catch {
+        setSaveStatus("");
+        setSaveError(
+          `Αποθηκεύτηκαν ${saved} από ${pending.length}. Πάτα ξανά «Αποθήκευσε τα δικά σου» για τα υπόλοιπα.`,
+        );
+        break;
+      }
+    }
+    if (saved === pending.length) {
+      focusSavedConfirmRef.current = true; // το κουμπί φεύγει: το focus πάει στην επιβεβαίωση, όχι στο «κενό»
+      setSaveStatus(
+        saved === 1 ? "Αποθηκεύτηκε 1 μήνυμα στη συνομιλία." : `Αποθηκεύτηκαν ${saved} μηνύματα στη συνομιλία.`,
+      );
+    }
+    savingRef.current = false;
+  };
+
+  useEffect(() => {
+    if (!focusSavedConfirmRef.current || !savedConfirmRef.current) return;
+    focusSavedConfirmRef.current = false;
+    savedConfirmRef.current.focus();
+  }, [saveStatus]);
+
   useEffect(() => {
     window.addEventListener("pagehide", leave);
     return () => {
@@ -411,6 +456,12 @@ export function LiveRoom({
       active = false;
     };
   }, [conversationId, me.id, resolveProfile]);
+
+  // Όποιος ακούει τα γραπτά: ο ήχος των πιθανών φράσεων ετοιμάζεται από πριν, με τη φωνή του κάθε αποστολέα.
+  useEffect(() => {
+    if (phase !== "live" || !wantsAudio(prefs.receiveText)) return;
+    for (const other of others) void prewarmSpeech(other.voiceId);
+  }, [others, phase, prefs.receiveText]);
 
   // ── Έξυπνες απαντήσεις: μετά από κάθε νέο τελικό κείμενο του άλλου ──
 
@@ -477,6 +528,8 @@ export function LiveRoom({
   const otherLastFinal = [...entries].reverse().find((e) => e.senderId !== me.id);
   const liveCaptions = Object.entries(partials);
   const knownPresence = others.filter((p) => presence[p.id]);
+  const myEntries = entries.filter((e) => e.senderId === me.id);
+  const unsavedCount = myEntries.filter((e) => !savedIds[e.id]).length;
 
   const micPanel = (
     <MicPanel
@@ -675,7 +728,36 @@ export function LiveRoom({
               <h2 id="ended-title" ref={endedHeadingRef} tabIndex={-1} className={`text-2xl font-bold ${focusRing}`}>
                 Η ζωντανή συζήτηση τελείωσε
               </h2>
-              <p className="text-lg">Όσα ειπώθηκαν μένουν εδώ μέχρι να φύγεις από τη σελίδα. Δεν αποθηκεύτηκαν.</p>
+              <p className="text-lg">
+                Όσα ειπώθηκαν μένουν εδώ μέχρι να φύγεις από τη σελίδα. Δεν αποθηκεύονται αυτόματα.
+              </p>
+              {myEntries.length > 0 && (
+                <div className="flex flex-col gap-2">
+                  <p className="text-lg">
+                    Μπορείς να κρατήσεις όσα είπες ή έγραψες εσύ ως μηνύματα στη συνομιλία. Όσα είπαν οι άλλοι, τα
+                    κρατούν οι ίδιοι αν θέλουν.
+                  </p>
+                  {unsavedCount > 0 ? (
+                    <button type="button" className={`${button.primary(large)} self-start`} onClick={saveMine}>
+                      Αποθήκευσε τα δικά σου ({unsavedCount}) ως μηνύματα
+                    </button>
+                  ) : (
+                    <p ref={savedConfirmRef} tabIndex={-1} className={`text-lg ${focusRing}`}>
+                      <span aria-hidden="true">✓ </span>
+                      Τα δικά σου είναι αποθηκευμένα στη συνομιλία.
+                    </p>
+                  )}
+                  <output aria-live="polite" className="block text-lg">
+                    {saveStatus}
+                  </output>
+                  {saveError && (
+                    <p role="alert" className="text-lg font-semibold text-red-700 dark:text-red-300">
+                      <span aria-hidden="true">⚠️ </span>
+                      {saveError}
+                    </p>
+                  )}
+                </div>
+              )}
               <div className="flex flex-wrap gap-3">
                 <button type="button" className={button.primary(large)} onClick={join}>
                   Μπες ξανά στη συζήτηση

@@ -11,3 +11,5 @@ import { cloudBridge } from "./cloud";
 
 export const bridge: BridgeService = cloudBridge;
 export { planDelivery, planLiveDelivery, type DeliveryPlan, type LiveDeliveryPlan } from "./delivery";
+/** Βελτιστοποίηση (όχι μέρος του BridgeService): ετοιμάζει από πριν τον ήχο πιθανών φράσεων. */
+export { prewarmSpeech } from "./cloud";

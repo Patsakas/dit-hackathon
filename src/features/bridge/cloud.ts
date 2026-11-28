@@ -15,7 +15,7 @@
  */
 
 import type { BridgeService, ListenCallbacks, ListenOptions, SpeakOptions } from "@/lib/contracts";
-import { mockBridge } from "./mock";
+import { MOCK_REPLIES, MOCK_REPLIES_TO_QUESTION, mockBridge } from "./mock";
 
 type Endpoint = "tts" | "suggest" | "simplify" | "describe";
 
@@ -120,10 +120,36 @@ function playBlob(blob: Blob, rate = 1): Promise<boolean> {
   });
 }
 
+const audioKey = (text: string, voiceId?: string) => `${voiceId ?? ""}\u0000${text}`;
+
+/**
+ * Φράσεις που είναι πολύ πιθανό να εκφωνηθούν: το σενάριο του demo (README §6) και οι έτοιμες προτάσεις.
+ * Ο ήχος τους ετοιμάζεται από πριν, ώστε να παίζουν αμέσως (και στη σκηνή).
+ */
+const LIKELY_PHRASES = [
+  "Γεια σου Δημήτρη! Χαίρομαι που γνωριζόμαστε",
+  ...MOCK_REPLIES_TO_QUESTION,
+  ...MOCK_REPLIES,
+];
+
+/**
+ * Ετοιμάζει (χωρίς να παίξει) τον cloud ήχο των πιθανών φράσεων με τη φωνή ενός αποστολέα.
+ * Δεν κάνει τίποτα αν δεν υπάρχει cloud φωνή. Δεν ανήκει στο BridgeService: είναι βελτιστοποίηση του ai-bridge.
+ */
+export async function prewarmSpeech(voiceId?: string): Promise<void> {
+  for (const text of LIKELY_PHRASES) {
+    const key = audioKey(text, voiceId);
+    if (audioCache.has(key)) continue;
+    const blob = await callApi("tts", { text, voiceId }, (r) => r.blob());
+    if (!blob || blob.size === 0) return; // καμία cloud φωνή (ή σφάλμα): σταματάμε, θα παίξει ο browser
+    cacheAudio(key, blob);
+  }
+}
+
 async function speakNow(text: string, options: SpeakOptions | undefined, myGeneration: number) {
   if (myGeneration !== generation) return;
 
-  const key = `${options?.voiceId ?? ""}\u0000${text}`;
+  const key = audioKey(text, options?.voiceId);
   let blob = audioCache.get(key) ?? null;
   if (!blob) {
     const request = new AbortController();
