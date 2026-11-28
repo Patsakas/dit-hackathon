@@ -1,19 +1,39 @@
 "use client";
 
 /**
- * Το δημόσιο προφίλ μου: τι βλέπουν οι άλλοι, και επεξεργασία.
+ * Το δημόσιο προφίλ μου, σαν την καρτέλα επαφής και τις Ρυθμίσεις του iPhone:
+ * πρώτα τι βλέπουν οι άλλοι (ίδια κάρτα με τα «Άτομα»), μετά συντομεύσεις, επεξεργασία και λογαριασμός.
  * Μόνο περιοχή (ποτέ διεύθυνση ή απόσταση). Η αναπηρία είναι προαιρετική, με δικά μου λόγια.
  */
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAnnounce } from "@/components/ui/announcer";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Avatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import { Switch, TextArea, TextField } from "@/components/ui/fields";
-import { MicIcon, SettingsIcon, ShieldIcon } from "@/components/ui/icons";
+import { ChevronIcon, HelpIcon, MicIcon, SettingsIcon, ShieldIcon } from "@/components/ui/icons";
 import { ErrorNote, InfoNote } from "@/components/ui/notice";
-import { PageTitle } from "@/components/ui/page-title";
+import { PageTitle, SectionTitle } from "@/components/ui/page-title";
 import { useAccessibility } from "@/features/accessibility/provider";
+
+const ROW = "target flex w-full items-center gap-3 px-4 py-3 text-left text-body no-underline hover:bg-surface-2/50";
+
+/** Γραμμή λίστας-σύνδεσμος, όπως στις Ρυθμίσεις του iPhone: χρωματιστό εικονίδιο, κείμενο, βελάκι. */
+function LinkRow({ href, icon, children }: { href: string; icon: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <li>
+      <Link href={href} className={`${ROW} text-ink`}>
+        <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent text-on-accent">
+          {icon}
+        </span>
+        <span className="min-w-0 flex-1">{children}</span>
+        <ChevronIcon className="size-5 text-ink-2" />
+      </Link>
+    </li>
+  );
+}
 
 export function ProfileView() {
   const { user, updateUser, signOut } = useAccessibility();
@@ -54,46 +74,51 @@ export function ProfileView() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-8 sm:px-8">
-      <PageTitle>Το προφίλ μου</PageTitle>
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-6 sm:py-8">
+      <PageTitle className="px-1">Το προφίλ μου</PageTitle>
 
-      <section aria-labelledby="public-title" className="flex flex-col gap-3">
-        <h2 id="public-title" className="font-display text-2xl font-black">
-          Έτσι σε βλέπουν οι άλλοι
-        </h2>
-        <div className="flex flex-col gap-2 rounded-3xl bg-surface p-5 [border-width:var(--border-w)] border-solid border-line">
-          <p className="font-display text-2xl font-black">
-            {user.displayName}, {user.age}
-          </p>
-          <p className="text-lg">
+      <section aria-labelledby="public-title" className="flex flex-col gap-2">
+        <SectionTitle id="public-title">Έτσι σε βλέπουν οι άλλοι</SectionTitle>
+        <div className="card flex flex-col gap-3 p-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <Avatar name={user.displayName} className="size-14 text-title2" />
+            <div className="flex min-w-0 flex-col">
+              <p className="text-title3 font-semibold">
+                {user.displayName}, {user.age}
+              </p>
+              {user.verified ? (
+                <p className="flex items-center gap-1 text-subheadline font-semibold text-success">
+                  <ShieldIcon className="size-4" />
+                  <span className="min-w-0">Επαληθευμένο προφίλ</span>
+                </p>
+              ) : null}
+            </div>
+          </div>
+          <p className="text-body">
             {user.area ? <span className="font-semibold">{user.area}, </span> : null}
             {user.communicationSummary}
           </p>
-          {user.verified ? (
-            <p className="flex items-center gap-2 font-semibold text-success">
-              <ShieldIcon className="size-5" />
-              Επαληθευμένο προφίλ
+          {!user.visibleInDiscover ? (
+            <p className="text-subheadline text-ink-2">
+              Δεν εμφανίζεσαι στα Άτομα. Σε βλέπουν μόνο όσοι σου έχουν ήδη μιλήσει.
             </p>
           ) : null}
-          {!user.visibleInDiscover ? (
-            <p className="font-semibold">Δεν εμφανίζεσαι στα Άτομα (μόνο όσοι σου έχουν ήδη μιλήσει).</p>
-          ) : null}
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <ButtonLink href="/settings">
-            <SettingsIcon />
-            Ρυθμίσεις επικοινωνίας και εμφάνισης
-          </ButtonLink>
-          <ButtonLink href="/voice">
-            <MicIcon />Η φωνή μου
-          </ButtonLink>
         </div>
       </section>
 
+      <nav aria-label="Ρυθμίσεις και φωνή">
+        <ul className="list-group">
+          <LinkRow href="/settings" icon={<SettingsIcon className="size-5" />}>
+            Ρυθμίσεις επικοινωνίας και εμφάνισης
+          </LinkRow>
+          <LinkRow href="/voice" icon={<MicIcon className="size-5" />}>
+            Η φωνή μου
+          </LinkRow>
+        </ul>
+      </nav>
+
       <section aria-labelledby="edit-title" className="flex flex-col gap-5">
-        <h2 id="edit-title" className="font-display text-2xl font-black">
-          Επεξεργασία
-        </h2>
+        <SectionTitle id="edit-title">Επεξεργασία</SectionTitle>
         <TextField
           label="Περιοχή"
           hint="Μόνο η γειτονιά ή η πόλη (π.χ. Σεπόλια). Ποτέ διεύθυνση: δεν δείχνουμε ποτέ απόσταση."
@@ -115,31 +140,38 @@ export function ProfileView() {
           onChange={(e) => setNote(e.target.value)}
           rows={2}
         />
-        <Switch
-          label="Εμφάνιση στα Άτομα"
-          description="Αν το κλείσεις, δεν σε βρίσκουν νέα άτομα."
-          checked={visible}
-          onChange={setVisible}
-        />
+        <div className="list-group">
+          <Switch
+            label="Εμφάνιση στα Άτομα"
+            description="Αν το κλείσεις, δεν σε βρίσκουν νέα άτομα."
+            checked={visible}
+            onChange={setVisible}
+          />
+        </div>
 
         {status === "error" ? (
           <ErrorNote title="Η αποθήκευση δεν έγινε.">Έλεγξε τη σύνδεσή σου και πάτα ξανά «Αποθήκευση».</ErrorNote>
         ) : null}
         {status === "saved" ? <InfoNote title="Αποθηκεύτηκε." /> : null}
 
-        <Button variant="primary" onClick={save} busy={status === "saving"} className="self-start text-lg">
+        <Button variant="primary" onClick={save} busy={status === "saving"} className="w-full py-3.5 sm:w-auto sm:min-w-44 sm:self-start">
           {status === "saving" ? "Αποθήκευση…" : "Αποθήκευση"}
         </Button>
       </section>
 
-      <section aria-labelledby="account-title" className="flex flex-col gap-3">
-        <h2 id="account-title" className="font-display text-2xl font-black">
-          Λογαριασμός
-        </h2>
-        <div className="flex flex-wrap gap-3">
-          <ButtonLink href="/onboarding">Ξανά οι ερωτήσεις «Πώς επικοινωνείς»</ButtonLink>
-          <Button onClick={leave}>Αποσύνδεση</Button>
-        </div>
+      <section aria-labelledby="account-title" className="flex flex-col gap-2">
+        <SectionTitle id="account-title">Λογαριασμός</SectionTitle>
+        <ul className="list-group">
+          <LinkRow href="/onboarding" icon={<HelpIcon className="size-5" />}>
+            Ξανά οι ερωτήσεις «Πώς επικοινωνείς»
+          </LinkRow>
+          <li>
+            {/* Όπως στο iOS: η αποσύνδεση είναι κόκκινο κείμενο. Το νόημα το λέει η λέξη, όχι το χρώμα. */}
+            <button type="button" onClick={leave} className={`${ROW} justify-center font-semibold text-danger`}>
+              Αποσύνδεση
+            </button>
+          </li>
+        </ul>
       </section>
     </div>
   );

@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Συνομιλία" };
 export default function ConversationPage({ params }: PageProps<"/chat/[conversationId]">) {
   return (
     <RequireSession>
-      <Suspense fallback={<p role="status" className="p-6 text-lg">Φόρτωση συνομιλίας…</p>}>
+      <Suspense fallback={<p role="status" className="p-6 text-body text-ink-2">Φόρτωση συνομιλίας…</p>}>
         <Conversation params={params} />
       </Suspense>
     </RequireSession>

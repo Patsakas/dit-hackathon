@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * Ρυθμίσεις: όλες οι προτιμήσεις, με άμεση προεπισκόπηση. Ό,τι απαντήθηκε στο onboarding
- * είναι ήδη επιλεγμένο (WCAG 3.3.7). Φεύγοντας χωρίς «Αποθήκευση» επιστρέφουν οι αποθηκευμένες.
+ * Ρυθμίσεις, σαν τις Ρυθμίσεις του iPhone: ομάδες επιλογών με ✓ και διακόπτες, με άμεση προεπισκόπηση.
+ * Ό,τι απαντήθηκε στο onboarding είναι ήδη επιλεγμένο (WCAG 3.3.7). Φεύγοντας χωρίς «Αποθήκευση»
+ * επιστρέφουν οι αποθηκευμένες.
  */
 
 import { useEffect, useState } from "react";
@@ -16,7 +17,7 @@ import { useAnnounce } from "@/components/ui/announcer";
 import { Button } from "@/components/ui/button";
 import { ChoiceGroup } from "@/components/ui/fields";
 import { ErrorNote, InfoNote } from "@/components/ui/notice";
-import { PageTitle } from "@/components/ui/page-title";
+import { PageTitle, SectionTitle } from "@/components/ui/page-title";
 import { NO_NEEDS, useAccessibility } from "@/features/accessibility/provider";
 import { communicationSummaryFor } from "@/features/accessibility/summary";
 import type { AccessibilityPreferences } from "@/lib/types";
@@ -50,31 +51,29 @@ export function SettingsView() {
     }
   }
 
-  const heading = (text: string) => <h2 className="font-display text-2xl font-black">{text}</h2>;
-
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-8 sm:px-8">
-      <div className="flex flex-col gap-2">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-6 sm:py-8">
+      <div className="flex flex-col gap-1 px-1">
         <PageTitle>Ρυθμίσεις</PageTitle>
-        <p className="text-lg text-ink-2">Οι αλλαγές φαίνονται αμέσως. Πάτα «Αποθήκευση» για να μείνουν.</p>
+        <p className="text-body text-ink-2">Οι αλλαγές φαίνονται αμέσως. Πάτα «Αποθήκευση» για να μείνουν.</p>
       </div>
 
       <ChoiceGroup
-        legend={heading("Πώς στέλνεις μηνύματα")}
+        legend={<SectionTitle as="h2">Πώς στέλνεις μηνύματα</SectionTitle>}
         name="sendMode"
         choices={SEND_CHOICES}
         value={draft.sendMode}
         onChange={(v) => change({ ...draft, sendMode: v })}
       />
       <ChoiceGroup
-        legend={heading("Πώς λαμβάνεις όσα σου γράφουν")}
+        legend={<SectionTitle as="h2">Πώς λαμβάνεις όσα σου γράφουν</SectionTitle>}
         name="receiveText"
         choices={RECEIVE_TEXT_CHOICES}
         value={draft.receiveText}
         onChange={(v) => change({ ...draft, receiveText: v })}
       />
       <ChoiceGroup
-        legend={heading("Πώς λαμβάνεις όσα σου λένε φωνητικά")}
+        legend={<SectionTitle as="h2">Πώς λαμβάνεις όσα σου λένε φωνητικά</SectionTitle>}
         name="receiveVoice"
         choices={RECEIVE_VOICE_CHOICES}
         value={draft.receiveVoice}
@@ -84,7 +83,7 @@ export function SettingsView() {
       <PreferencesForm value={draft} onChange={change} />
 
       <InfoNote title="Έτσι θα βλέπουν οι άλλοι πώς επικοινωνείς:">
-        <p className="text-lg font-semibold text-ink">«{communicationSummaryFor(draft)}»</p>
+        <p className="text-headline font-semibold text-ink">«{communicationSummaryFor(draft)}»</p>
       </InfoNote>
 
       {status === "error" ? (
@@ -92,11 +91,12 @@ export function SettingsView() {
       ) : null}
       {status === "saved" ? <InfoNote title="Αποθηκεύτηκαν." /> : null}
 
-      <div className="flex flex-wrap gap-3">
-        <Button variant="primary" onClick={save} busy={status === "saving"} className="text-lg sm:min-w-40">
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Button variant="primary" onClick={save} busy={status === "saving"} className="w-full py-3.5 sm:w-auto sm:min-w-44">
           {status === "saving" ? "Αποθήκευση…" : "Αποθήκευση"}
         </Button>
         <Button
+          className="w-full py-3.5 sm:w-auto"
           onClick={() => {
             setDraft(profile?.prefs ?? current);
             setStatus("idle");

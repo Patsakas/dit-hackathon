@@ -73,7 +73,7 @@ export function Welcome() {
         {FEATURES.map(({ Icon, title, body }) => (
           <li key={title} className="flex gap-4">
             <Icon className="size-9 text-accent" />
-            <div className="flex flex-col gap-0.5">
+            <div className="flex min-w-0 flex-col gap-0.5">
               <p className="text-headline font-semibold">{title}</p>
               <p className="text-subheadline text-ink-2">{body}</p>
             </div>

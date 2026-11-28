@@ -82,7 +82,7 @@ export function ConversationList() {
                 >
                   <Avatar name={name} className="size-12 text-title3" />
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="flex items-baseline justify-between gap-2">
+                    <span className="flex flex-wrap items-baseline justify-between gap-x-2">
                       <span className="text-headline font-semibold">{name}</span>
                       {last ? (
                         <>

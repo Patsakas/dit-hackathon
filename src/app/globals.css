@@ -119,16 +119,22 @@
   --font-display: var(--body-font);
 }
 
-/* Η κλίμακα Dynamic Type της Apple (μέγεθος «Large», το προεπιλεγμένο του iOS). */
+/*
+ * Η κλίμακα Dynamic Type της Apple (μέγεθος «Large», το προεπιλεγμένο του iOS).
+ * Οι τίτλοι = μέγεθος κειμένου (Body, σε rem) + μια διαφορά που μικραίνει όσο μεγαλώνουν τα γράμματα.
+ * Στο 1x βγαίνουν ακριβώς 34/28/22/20. Στο 2x: 42.5/39.5/36.5/35.5, με Body 34. Όπως στο iOS, όπου
+ * στα μεγάλα μεγέθη προσβασιμότητας οι τίτλοι πλησιάζουν το Body. Αλλιώς στα 2x ο Large Title θα ήταν
+ * 68px και θα έσπαγε λέξεις στη μέση στα 320px.
+ */
 @theme {
-  --text-large-title: 2.125rem; /* 34 */
+  --text-large-title: calc(1.0625rem + 17px / var(--text-scale)); /* 34 */
   --text-large-title--line-height: 1.2;
   --text-large-title--letter-spacing: 0.01em;
-  --text-title1: 1.75rem; /* 28 */
+  --text-title1: calc(1.0625rem + 11px / var(--text-scale)); /* 28 */
   --text-title1--line-height: 1.21;
-  --text-title2: 1.375rem; /* 22 */
+  --text-title2: calc(1.0625rem + 5px / var(--text-scale)); /* 22 */
   --text-title2--line-height: 1.27;
-  --text-title3: 1.25rem; /* 20 */
+  --text-title3: calc(1.0625rem + 3px / var(--text-scale)); /* 20 */
   --text-title3--line-height: 1.25;
   --text-headline: 1.0625rem; /* 17, semibold */
   --text-headline--line-height: 1.3;
@@ -143,11 +149,20 @@
   --text-footnote--line-height: 1.38;
   --text-caption: 0.75rem; /* 12 */
   --text-caption--line-height: 1.33;
+
+  /*
+   * Κενά, avatars και εικονίδια (p-*, gap-*, size-* …) σε px, ΟΧΙ σε rem. Έτσι η ρύθμιση γραμμάτων
+   * μεγαλώνει μόνο το κείμενο, όπως το Dynamic Type, και όχι όλη τη σελίδα σαν zoom. Αλλιώς στα 2x
+   * τα κενά διπλασιάζονται, η στήλη κειμένου στενεύει και οι λέξεις σπάνε στη μέση («Δημ-ήτρ-ης»).
+   * Στο 1x δεν αλλάζει τίποτα (0.25rem = 4px). Το zoom του browser τα μεγαλώνει όλα κανονικά.
+   */
+  --spacing: 4px;
 }
 
 /* Βασικά στυλ σε @layer base, ώστε να τα παρακάμπτουν οι Tailwind utilities (π.χ. ButtonLink). */
 @layer base {
-  /* textScale: όλα τα μεγέθη είναι σε rem, οπότε μεγαλώνουν μαζί (WCAG 1.4.4), όπως το Dynamic Type. */
+  /* textScale: τα μεγέθη ΚΕΙΜΕΝΟΥ είναι σε rem, οπότε μεγαλώνουν μαζί, όπως το Dynamic Type.
+     Τα κενά είναι σε px (--spacing πιο κάτω). Το zoom του browser μεγαλώνει τα πάντα (WCAG 1.4.4). */
   html {
     font-size: calc(100% * var(--text-scale));
   }
@@ -174,6 +189,10 @@
   /* Τα fieldset από προεπιλογή δεν στενεύουν κάτω από το περιεχόμενό τους. */
   fieldset {
     min-width: 0;
+  }
+  /* Ούτε τα legend: αλλιώς ένας μεγάλος τίτλος με διπλάσια γράμματα ξεχειλίζει στα 320px. */
+  legend {
+    max-width: 100%;
   }
 
   /* Τίτλοι που παίρνουν focus προγραμματιστικά (για τον screen reader): χωρίς περίγραμμα. */

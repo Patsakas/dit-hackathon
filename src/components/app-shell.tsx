@@ -61,7 +61,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <MainNav />
           </Suspense>
         ) : null}
-        <main id="main" tabIndex={-1} className={`flex flex-1 flex-col outline-none ${user ? "pb-28 md:pb-0" : ""}`}>
+        <main
+          id="main"
+          tabIndex={-1}
+          className={`flex flex-1 flex-col outline-none ${user ? "pb-[calc(88px+env(safe-area-inset-bottom))] md:pb-0" : ""}`}
+        >
           {children}
         </main>
       </div>
@@ -76,7 +80,13 @@ function MainNav() {
       aria-label="Κύρια πλοήγηση"
       className="material fixed inset-x-0 bottom-0 z-30 border-t-[length:var(--border-w)] border-separator pb-[env(safe-area-inset-bottom)] md:static md:w-64 md:border-r-[length:var(--border-w)] md:border-t-0"
     >
-      <ul className="grid grid-cols-4 gap-1 px-2 py-1.5 md:flex md:flex-col md:gap-1 md:p-3">
+      {/*
+        Στο κινητό η μπάρα καρτελών ΔΕΝ μεγαλώνει με τη ρύθμιση γραμμάτων της εφαρμογής (σε px, όχι rem),
+        όπως η μπάρα καρτελών του iOS με το Dynamic Type: αλλιώς στα 2x οι ετικέτες σπάνε σε συλλαβές
+        και η μπάρα πιάνει το ¼ της οθόνης. Το zoom του browser τη μεγαλώνει κανονικά (WCAG 1.4.4),
+        και στον υπολογιστή η πλαϊνή μπάρα μεγαλώνει μαζί με όλα.
+      */}
+      <ul className="grid grid-cols-4 gap-[2px] px-[4px] py-[6px] md:flex md:flex-col md:gap-1 md:p-3">
         {NAV.map(({ href, label, Icon }) => {
           const current = pathname === href || pathname.startsWith(`${href}/`);
           return (
@@ -84,13 +94,13 @@ function MainNav() {
               <Link
                 href={href}
                 aria-current={current ? "page" : undefined}
-                className={`target flex flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1.5 text-caption font-medium no-underline md:flex-row md:justify-start md:gap-3 md:rounded-xl md:px-3 md:py-2 md:text-body ${
+                className={`target flex flex-col items-center justify-center gap-[2px] rounded-[16px] px-[2px] py-[6px] text-[12px]/[16px] font-medium no-underline md:flex-row md:justify-start md:gap-3 md:rounded-xl md:px-3 md:py-2 md:text-body ${
                   current
                     ? "bg-tint font-semibold text-accent md:bg-primary md:text-on-primary"
                     : "text-ink-2 hover:bg-surface-2 md:text-ink"
                 }`}
               >
-                <Icon className="size-7 md:size-6" />
+                <Icon className="size-[28px] md:size-6" />
                 {label}
                 {current ? <span className="sr-only">(είσαι εδώ)</span> : null}
               </Link>

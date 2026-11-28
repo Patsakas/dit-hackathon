@@ -78,7 +78,7 @@ export function DiscoverList() {
           {people?.map((person) => (
             <li key={person.id}>
               <article aria-labelledby={`person-${person.id}`} className="card flex flex-col gap-3 p-4">
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <Avatar name={person.displayName} className="size-12 text-title3" />
                   <div className="flex min-w-0 flex-col">
                     <h2 id={`person-${person.id}`} className="text-title3 font-semibold">
@@ -87,7 +87,7 @@ export function DiscoverList() {
                     {person.verified ? (
                       <p className="flex items-center gap-1 text-subheadline font-semibold text-success">
                         <ShieldIcon className="size-4" />
-                        Επαληθευμένο προφίλ
+                        <span className="min-w-0">Επαληθευμένο προφίλ</span>
                       </p>
                     ) : null}
                   </div>

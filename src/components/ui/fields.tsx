@@ -250,13 +250,13 @@ export function Switch({
         </span>
         <span
           aria-hidden="true"
-          className={`relative h-[1.9375rem] w-[3.1875rem] rounded-full [border-width:var(--border-w)] border-solid transition-colors ${
+          className={`relative h-[31px] w-[51px] rounded-full [border-width:var(--border-w)] border-solid transition-colors ${
             checked ? "border-success bg-success" : "border-line bg-surface-2"
           }`}
         >
           <span
-            className={`absolute top-1/2 size-[1.5625rem] -translate-y-1/2 rounded-full bg-white shadow-md transition-[left] ${
-              checked ? "left-[calc(100%-1.6875rem)]" : "left-[0.125rem]"
+            className={`absolute top-1/2 size-[25px] -translate-y-1/2 rounded-full bg-white shadow-md transition-[left] ${
+              checked ? "left-[calc(100%-27px)]" : "left-[2px]"
             }`}
           />
         </span>
