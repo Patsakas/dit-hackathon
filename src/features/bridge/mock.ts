@@ -75,8 +75,15 @@ export const mockBridge: BridgeService = {
       if (voice) utterance.voice = voice;
       utterance.pitch = VOICE_PRESETS[options?.voiceId ?? ""]?.pitch ?? 1;
       utterance.rate = options?.rate ?? 1;
-      utterance.onend = () => resolve();
-      utterance.onerror = () => resolve(); // Ποτέ δεν πετάμε: το κείμενο μένει ορατό
+      // Ασφάλεια: σε κάποιους browsers (π.χ. Chrome σε Linux χωρίς φωνές) το onend δεν έρχεται ποτέ.
+      // Χωρίς αυτό, η ουρά εκφώνησης (και το μικρόφωνο που περιμένει να τελειώσει) θα «κολλούσαν».
+      const watchdog = setTimeout(done, 3000 + (text.length * 120) / (options?.rate ?? 1));
+      function done() {
+        clearTimeout(watchdog);
+        resolve();
+      }
+      utterance.onend = done;
+      utterance.onerror = done; // Ποτέ δεν πετάμε: το κείμενο μένει ορατό
       window.speechSynthesis.speak(utterance);
     });
   },
@@ -102,6 +109,12 @@ export const mockBridge: BridgeService = {
     const Ctor = getRecognitionCtor();
     if (!Ctor) {
       callbacks.onError?.(speechError("unsupported"));
+      callbacks.onEnd?.();
+      return { stop() {} };
+    }
+    // Το μικρόφωνο ανοίγει μόνο σε https ή localhost (όχι π.χ. http://192.168.…).
+    if (!window.isSecureContext) {
+      callbacks.onError?.(speechError("insecure-context"));
       callbacks.onEnd?.();
       return { stop() {} };
     }
