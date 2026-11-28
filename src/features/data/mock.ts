@@ -22,6 +22,7 @@ import type {
   Message,
   PublicProfile,
 } from "@/lib/types";
+import { uuid } from "./uuid";
 
 const STORE_KEY = "unify-mock-store-v1";
 const SESSION_KEY = "unify-mock-user";
@@ -231,7 +232,7 @@ export const mockData: DataService = {
     const store = load();
     const message: Message = {
       ...input,
-      id: crypto.randomUUID(),
+      id: uuid(),
       senderId: me,
       createdAt: new Date().toISOString(),
     };
@@ -458,7 +459,7 @@ export const mockExtras: DataExtras = {
       .filter((l) => l.comment)
       .sort((a, b) => a.at.localeCompare(b.at))
       .map((l, i): Message => ({
-        id: crypto.randomUUID(),
+        id: uuid(),
         conversationId: id,
         senderId: l.from,
         createdAt: new Date(Date.now() + i).toISOString(),

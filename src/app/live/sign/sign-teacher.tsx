@@ -38,6 +38,7 @@ function Teacher() {
   const selectId = useId();
   const customId = useId();
   const [cameraOn, setCameraOn] = useState(false);
+  const [source, setSource] = useState<"camera" | "screen">("camera");
   const [vocabulary, setVocabulary] = useState<SignEntry[]>(loadVocabulary);
   const [gloss, setGloss] = useState(SUGGESTED_GLOSSES[0]);
   const [custom, setCustom] = useState("");
@@ -49,6 +50,7 @@ function Teacher() {
 
   const cam = useSignCamera({
     active: cameraOn,
+    source,
     onSegment: (sequence) => {
       if (mode === "teach" && remaining > 0) {
         const next = addSample(vocabulary, target, sequence);
@@ -100,13 +102,61 @@ function Teacher() {
         </p>
       </div>
 
-      {cameraOn ? (
-        <SignCameraView {...cam} />
-      ) : (
-        <button type="button" className={`${button.primary(true)} text-xl`} onClick={() => setCameraOn(true)}>
-          Άνοιξε την κάμερα
-        </button>
-      )}
+      <section aria-labelledby="source-title" className="flex flex-col gap-3 rounded-3xl bg-(--surface) p-4">
+        <h2 id="source-title" className="text-2xl font-extrabold">
+          Από πού θα μάθει
+        </h2>
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            aria-pressed={cameraOn && source === "camera"}
+            className={`${button.primary(true)} text-xl`}
+            onClick={() => {
+              setSource("camera");
+              setCameraOn(true);
+            }}
+          >
+            Από την κάμερα
+          </button>
+          <button
+            type="button"
+            aria-pressed={cameraOn && source === "screen"}
+            className={`${button.secondary(true)} text-xl`}
+            onClick={() => {
+              setCameraOn(false);
+              setSource("screen");
+              requestAnimationFrame(() => setCameraOn(true));
+            }}
+          >
+            Από καρτέλα (βίντεο)
+          </button>
+          {cameraOn ? (
+            <button type="button" className={button.secondary(false)} onClick={() => setCameraOn(false)}>
+              Κλείσε
+            </button>
+          ) : null}
+        </div>
+        <details className="text-lg">
+          <summary className="cursor-pointer font-bold">Πώς μαθαίνει από βίντεο</summary>
+          <ol className="mt-2 flex list-decimal flex-col gap-1 pl-6">
+            <li>
+              Άνοιξε σε άλλη καρτέλα ένα βίντεο ΕΝΓ, π.χ. από το κανάλι{" "}
+              <a href="https://www.youtube.com/@noimatizoume" target="_blank" rel="noreferrer">
+                Νοηματίζουμε<span className="sr-only"> (ανοίγει σε νέα καρτέλα)</span>
+              </a>
+              , και βάλ’ το στο σημείο του νοήματος.
+            </li>
+            <li>Εδώ πάτα «Από καρτέλα (βίντεο)» και διάλεξε εκείνη την καρτέλα.</li>
+            <li>Διάλεξε το νόημα, πάτα «Πάρε 3 δείγματα» και παίξε το βίντεο (ή το ίδιο σημείο 3 φορές).</li>
+            <li>Στο τέλος κάνε 1–2 δείγματα και εσύ από την κάμερα, για να αναγνωρίζει και τα δικά σου χέρια.</li>
+          </ol>
+          <p className="mt-2 text-base text-(--ink-2)">
+            Δεν κατεβάζουμε και δεν αποθηκεύουμε το βίντεο. Αν δείξετε το αποτέλεσμα δημόσια, αναφέρετε την πηγή.
+          </p>
+        </details>
+      </section>
+
+      {cameraOn ? <SignCameraView {...cam} mirrored={source === "camera"} /> : null}
 
       {/* Τα αποτελέσματα ανακοινώνονται (όχι κάθε κίνηση των χεριών). */}
       <p role="status" className="min-h-8 rounded-xl bg-(--surface) p-3 text-lg font-bold">

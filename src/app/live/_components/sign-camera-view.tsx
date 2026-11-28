@@ -16,6 +16,7 @@ export function SignCameraView({
   status,
   error,
   handsVisible,
+  mirrored = true,
   children,
 }: {
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -23,6 +24,8 @@ export function SignCameraView({
   status: SignCameraStatus;
   error: string | null;
   handsVisible: boolean;
+  /** Καθρέφτης μόνο για την κάμερα (όχι για βίντεο από άλλη καρτέλα). */
+  mirrored?: boolean;
   /** Υπότιτλοι / νοήματα πάνω στο βίντεο. */
   children?: React.ReactNode;
 }) {
@@ -32,8 +35,16 @@ export function SignCameraView({
         {/* Καθρέφτης, όπως κάθε selfie κάμερα. Το βίντεο είναι διακοσμητικό για τον screen reader:
             ό,τι σημαίνει (αναγνωρισμένα νοήματα) υπάρχει και ως κείμενο. */}
         <div aria-hidden="true" className="absolute inset-0">
-          <video ref={videoRef} muted playsInline className="absolute inset-0 size-full -scale-x-100 object-cover" />
-          <canvas ref={canvasRef} className="absolute inset-0 size-full -scale-x-100 object-cover" />
+          <video
+            ref={videoRef}
+            muted
+            playsInline
+            className={`absolute inset-0 size-full object-contain ${mirrored ? "-scale-x-100" : ""}`}
+          />
+          <canvas
+            ref={canvasRef}
+            className={`absolute inset-0 size-full object-contain ${mirrored ? "-scale-x-100" : ""}`}
+          />
         </div>
 
         <p className="absolute top-3 left-3 flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-footnote font-bold text-on-primary">
@@ -63,7 +74,7 @@ export function SignCameraView({
         </p>
       ) : null}
       <p className="text-footnote text-(--ink-2)">
-        Το βίντεο μένει σε αυτή τη συσκευή. Στον άλλον φτάνουν μόνο λέξεις.
+        Η εικόνα μένει σε αυτή τη συσκευή: δεν αποθηκεύεται. Κρατάμε μόνο τα σημεία των χεριών.
       </p>
     </div>
   );

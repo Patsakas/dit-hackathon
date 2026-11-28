@@ -27,6 +27,7 @@ import type {
   Message,
   PublicProfile,
 } from "@/lib/types";
+import { uuid } from "./uuid";
 
 // Τα NEXT_PUBLIC_* γράφονται ρητά για να τα ενσωματώσει το Next στο bundle.
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
@@ -456,7 +457,7 @@ export const supabaseData: DataService = {
   async uploadVoiceNote(conversationId, audio) {
     await requireUserId();
     const contentType = (audio.type || "audio/webm").split(";")[0].trim();
-    const path = `${conversationId}/${crypto.randomUUID()}.${audioExtension(contentType)}`;
+    const path = `${conversationId}/${uuid()}.${audioExtension(contentType)}`;
     // Το RLS του Storage επιτρέπει upload μόνο σε μέλη της συνομιλίας.
     const { error } = await sb().storage.from(VOICE_BUCKET).upload(path, audio, { contentType, upsert: false });
     if (error) fail("Η ηχογράφηση δεν ανέβηκε. Το μήνυμα θα σταλεί μόνο ως κείμενο.", error);
@@ -476,7 +477,7 @@ export const supabaseData: DataService = {
     // Μοναδικό topic ανά συνδρομή: το supabase-js επιστρέφει το ΙΔΙΟ κανάλι για ίδιο topic,
     // και το removeChannel μιας οθόνης θα έκοβε και την άλλη.
     const channel = sb()
-      .channel(`messages:${conversationId}:${crypto.randomUUID()}`)
+      .channel(`messages:${conversationId}:${uuid()}`)
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${conversationId}` },
@@ -639,7 +640,7 @@ export const supabaseExtras: DataExtras = {
     checkAvatar(image);
     const ext = image.type === "image/png" ? "png" : image.type === "image/webp" ? "webp" : "jpg";
     // Νέο αρχείο κάθε φορά (όχι overwrite): η τρέχουσα φωτογραφία μένει μέχρι να εγκριθεί η νέα.
-    const path = `${me}/${crypto.randomUUID()}.${ext}`;
+    const path = `${me}/${uuid()}.${ext}`;
     const { error } = await sb().storage.from(AVATAR_BUCKET).upload(path, image, { contentType: image.type });
     if (error) fail("Η φωτογραφία δεν ανέβηκε. Δοκίμασε ξανά.", error);
     return sb().storage.from(AVATAR_BUCKET).getPublicUrl(path).data.publicUrl;
@@ -753,7 +754,7 @@ export const supabaseExtras: DataExtras = {
   async uploadAnswerAudio(audio) {
     const me = await requireUserId();
     const contentType = (audio.type || "audio/webm").split(";")[0].trim();
-    const path = `${me}/${crypto.randomUUID()}.${audioExtension(contentType)}`;
+    const path = `${me}/${uuid()}.${audioExtension(contentType)}`;
     const { error } = await sb().storage.from(PROMPT_AUDIO_BUCKET).upload(path, audio, { contentType, upsert: false });
     if (error) fail("Η ηχογράφηση δεν ανέβηκε. Η απάντηση θα αποθηκευτεί μόνο ως κείμενο.", error);
     return path;

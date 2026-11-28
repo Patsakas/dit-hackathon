@@ -16,7 +16,7 @@ import { useAnnounce } from "@/components/ui/announcer";
 import { Button } from "@/components/ui/button";
 import { TextArea } from "@/components/ui/fields";
 import { MicIcon, PlayIcon, SendIcon, SparkleIcon, StopIcon } from "@/components/ui/icons";
-import { bridge } from "@/features/bridge";
+import { bridge, describeSpeechError } from "@/features/bridge";
 import type { ListenHandle } from "@/lib/contracts";
 import type { AccessibilityPreferences, PublicProfile } from "@/lib/types";
 
@@ -30,18 +30,11 @@ type Props = {
   onSend(text: string, kind: "text" | "voice", audio?: Blob): Promise<string | null>;
 };
 
-function micErrorMessage(error: Error): string {
-  const code = error.message.toLowerCase();
-  if (code.includes("not-allowed") || code.includes("service-not-allowed")) {
-    return "Δεν έχεις δώσει άδεια για το μικρόφωνο. Επίτρεψέ το από τις ρυθμίσεις του browser, ή γράψε το μήνυμα.";
-  }
-  if (code.includes("υποστηρίζεται")) return error.message;
-  return "Δεν ακούσαμε τίποτα. Πάτα ξανά το μικρόφωνο και μίλα, ή γράψε το μήνυμα.";
-}
-
 export function Composer({ other, sendMode, suggestions, initialDraft, onSend }: Props) {
   const announce = useAnnounce();
-  const canListen = bridge.isListeningSupported();
+  // Το μικρόφωνο ανοίγει μόνο σε https ή localhost. Στο κινητό μέσω http://192.168.x.x: γραπτά.
+  const secure = typeof window === "undefined" || window.isSecureContext;
+  const canListen = bridge.isListeningSupported() && secure;
   const [mode, setMode] = useState<"text" | "voice">(sendMode === "voice" && canListen ? "voice" : "text");
   // Το Composer εμφανίζεται αφού φορτώσει η συνομιλία, οπότε το initialDraft είναι ήδη γνωστό.
   const [draft, setDraft] = useState(initialDraft ?? "");
@@ -50,7 +43,9 @@ export function Composer({ other, sendMode, suggestions, initialDraft, onSend }:
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(
     sendMode === "voice" && !canListen
-      ? "Η αναγνώριση ομιλίας δεν υποστηρίζεται σε αυτόν τον browser. Δοκίμασε Chrome ή Edge, ή γράψε το μήνυμα."
+      ? secure
+        ? "Η αναγνώριση ομιλίας δεν υποστηρίζεται σε αυτόν τον browser. Δοκίμασε Chrome ή Edge, ή γράψε το μήνυμα."
+        : "Το μικρόφωνο ανοίγει μόνο από ασφαλή σύνδεση (https ή localhost). Εδώ γράψε το μήνυμα."
       : null,
   );
   const handle = useRef<ListenHandle | null>(null);
@@ -80,7 +75,7 @@ export function Composer({ other, sendMode, suggestions, initialDraft, onSend }:
         onAudio: (blob) => {
           audio.current = blob;
         },
-        onError: (e) => setError(micErrorMessage(e)),
+        onError: (e) => setError(describeSpeechError(e)),
         onEnd: () => {
           handle.current = null;
           setListening(false);

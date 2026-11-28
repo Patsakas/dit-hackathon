@@ -9,7 +9,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { cameraErrorCode, describeCameraError, detectHands, loadHandLandmarker, openCamera } from "./camera";
+import { cameraErrorCode, describeCameraError, detectHands, loadHandLandmarker, openCamera, openScreen } from "./camera";
 import { Segmenter, type HandFrame } from "./engine";
 
 export type SignCameraStatus = "starting" | "ready" | "error";
@@ -32,7 +32,16 @@ function drawHands(canvas: HTMLCanvasElement, video: HTMLVideoElement, frame: Ha
   }
 }
 
-export function useSignCamera({ active, onSegment }: { active: boolean; onSegment(sequence: number[]): void }) {
+export function useSignCamera({
+  active,
+  onSegment,
+  source = "camera",
+}: {
+  active: boolean;
+  onSegment(sequence: number[]): void;
+  /** "screen": εικόνα από άλλη καρτέλα/οθόνη (π.χ. βίντεο λεξικού ΕΝΓ), αντί για την κάμερα. */
+  source?: "camera" | "screen";
+}) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [status, setStatus] = useState<SignCameraStatus>("starting");
@@ -54,10 +63,14 @@ export function useSignCamera({ active, onSegment }: { active: boolean; onSegmen
 
     (async () => {
       try {
-        stream = await openCamera();
+        stream = source === "screen" ? await openScreen() : await openCamera();
       } catch (e) {
         if (!stopped) {
-          setError(describeCameraError(cameraErrorCode(e)));
+          setError(
+            source === "screen"
+              ? "Δεν επιλέχθηκε καρτέλα. Πάτα ξανά «Από καρτέλα» και διάλεξε την καρτέλα με το βίντεο."
+              : describeCameraError(cameraErrorCode(e)),
+          );
           setStatus("error");
         }
         return;
@@ -115,7 +128,7 @@ export function useSignCamera({ active, onSegment }: { active: boolean; onSegmen
       setStatus("starting");
       setHandsVisible(false);
     };
-  }, [active]);
+  }, [active, source]);
 
   return { videoRef, canvasRef, status, error, handsVisible };
 }

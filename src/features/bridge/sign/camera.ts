@@ -79,6 +79,17 @@ export function cameraErrorCode(error: unknown): CameraErrorCode {
   return "other";
 }
 
+/**
+ * Εικόνα από άλλη καρτέλα ή την οθόνη (π.χ. βίντεο λεξικού ΕΝΓ που παίζει σε άλλη καρτέλα), αντί για κάμερα.
+ * Δεν κατεβάζουμε και δεν αποθηκεύουμε το βίντεο: κρατάμε μόνο τα σημεία των χεριών.
+ */
+export async function openScreen(): Promise<MediaStream> {
+  if (typeof navigator === "undefined" || !navigator.mediaDevices?.getDisplayMedia) {
+    throw new DOMException("no getDisplayMedia", window.isSecureContext ? "NotFoundError" : "SecurityError");
+  }
+  return navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false });
+}
+
 export async function openCamera(): Promise<MediaStream> {
   if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
     throw new DOMException("no getUserMedia", window.isSecureContext ? "NotFoundError" : "SecurityError");
