@@ -7,11 +7,12 @@
  */
 
 import { fail, isRecord, json, NOT_CONFIGURED, readJson, UPSTREAM_FAILED } from "../_lib/http";
-import { askClaude, isLlmConfigured, MODELS, type ClaudeImage } from "../_lib/llm";
+import { askLlm, isLlmConfigured, MODELS } from "../_lib/llm";
 
 /** Όριο εικόνας ~5 MB (σε base64 ~4/3 μεγαλύτερο). */
 const MAX_DATA_URL_LENGTH = Math.ceil((5 * 1024 * 1024 * 4) / 3) + 100;
-const DATA_URL = /^data:(image\/(?:png|jpeg|gif|webp));base64,([A-Za-z0-9+/]+={0,2})$/;
+/** JPG/PNG: οι μορφές που δέχονται τα vision μοντέλα του NIM. */
+const DATA_URL = /^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/;
 
 const RULES = `Γράφεις εναλλακτικό κείμενο (alt text) στα ελληνικά, για ανθρώπους που χρησιμοποιούν screen reader.
 
@@ -27,16 +28,15 @@ const SYSTEM = {
   chat: `${RULES}\n- Είναι εικόνα σε συνομιλία: έως 2 προτάσεις, έως 250 χαρακτήρες.\n\nΑπάντησε ΜΟΝΟ με το alt text.`,
 };
 
-function parseImage(value: unknown): ClaudeImage | null {
+/** Η εικόνα ως https URL ή data URL (JPG/PNG, έως 5 MB), ή `null`. */
+function parseImage(value: unknown): string | null {
   if (typeof value !== "string") return null;
   if (value.startsWith("data:")) {
-    if (value.length > MAX_DATA_URL_LENGTH) return null;
-    const match = DATA_URL.exec(value);
-    return match ? { kind: "base64", mediaType: match[1], data: match[2] } : null;
+    return value.length <= MAX_DATA_URL_LENGTH && DATA_URL.test(value) ? value : null;
   }
   try {
     const url = new URL(value);
-    return url.protocol === "https:" ? { kind: "url", url: url.toString() } : null;
+    return url.protocol === "https:" ? url.toString() : null;
   } catch {
     return null;
   }
@@ -47,15 +47,16 @@ export async function POST(request: Request) {
 
   const body = await readJson(request);
   const image = isRecord(body) ? parseImage(body.image) : null;
-  if (!image) return fail(400, "Χρειάζεται εικόνα: https URL ή data URL (png, jpeg, gif, webp, έως 5 MB).");
+  if (!image) return fail(400, "Χρειάζεται εικόνα: https URL ή data URL (JPG ή PNG, έως 5 MB).");
   const purpose = isRecord(body) && body.purpose === "avatar" ? "avatar" : "chat";
 
-  const output = await askClaude({
-    model: MODELS.vision,
+  const output = await askLlm({
+    model: MODELS.vision(),
     system: SYSTEM[purpose],
     text: "Γράψε το alt text αυτής της εικόνας.",
     image,
     maxTokens: 200,
+    temperature: 0.2,
     timeoutMs: 9000,
   });
   const alt = output?.trim();

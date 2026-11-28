@@ -5,7 +5,7 @@
  */
 
 import { fail, isRecord, json, NOT_CONFIGURED, readJson, UPSTREAM_FAILED } from "../_lib/http";
-import { askClaude, isLlmConfigured, MODELS } from "../_lib/llm";
+import { askLlm, isLlmConfigured, MODELS } from "../_lib/llm";
 
 const MAX_TEXT_LENGTH = 2000;
 
@@ -30,11 +30,12 @@ export async function POST(request: Request) {
     return fail(400, `Το κείμενο πρέπει να έχει 1–${MAX_TEXT_LENGTH} χαρακτήρες.`);
   }
 
-  const output = await askClaude({
-    model: MODELS.text,
+  const output = await askLlm({
+    model: MODELS.text(),
     system: SYSTEM,
     text: `<μήνυμα>\n${text}\n</μήνυμα>`,
     maxTokens: 600,
+    temperature: 0.2, // πιστό στο πρωτότυπο
     timeoutMs: 4500,
   });
   const simplified = output?.trim();

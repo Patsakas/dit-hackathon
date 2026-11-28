@@ -5,7 +5,7 @@
  */
 
 import { fail, isRecord, json, NOT_CONFIGURED, readJson, UPSTREAM_FAILED } from "../_lib/http";
-import { askClaude, isLlmConfigured, MODELS } from "../_lib/llm";
+import { askLlm, isLlmConfigured, MODELS } from "../_lib/llm";
 
 const MAX_HISTORY = 10;
 const MAX_TEXT_LENGTH = 500;
@@ -64,11 +64,12 @@ export async function POST(request: Request) {
   if (!history) return fail(400, "Χρειάζεται `history` με τουλάχιστον ένα μήνυμα.");
 
   const transcript = history.map((t) => `${t.fromMe ? "Εγώ" : "Άλλος"}: ${t.text}`).join("\n");
-  const output = await askClaude({
-    model: MODELS.text,
+  const output = await askLlm({
+    model: MODELS.text(),
     system: SYSTEM,
     text: `<συζήτηση>\n${transcript}\n</συζήτηση>`,
     maxTokens: 200,
+    temperature: 0.7, // ποικιλία ανάμεσα στις 3 προτάσεις
     timeoutMs: 1800,
   });
   const replies = output ? parseReplies(output) : null;
