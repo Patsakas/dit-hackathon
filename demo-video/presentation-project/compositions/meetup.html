@@ -1,0 +1,346 @@
+<template>
+  <link rel="stylesheet" href="assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="assets/app.css" />
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    /* Αντίγραφα των τελικών οθονών της σκηνής live (για συνέχεια στο cut) */
+    .mt-view .bubble {
+      font-size: 31px;
+    }
+    .mt-capl {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--accent);
+      margin: 6px 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .mt-capl i {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--red);
+      display: block;
+    }
+    .mt-compose {
+      position: absolute;
+      left: 22px;
+      right: 22px;
+      bottom: 26px;
+      height: 104px;
+      border: 3px solid var(--ink);
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      padding: 14px 16px 14px 22px;
+      font-size: 30px;
+      font-weight: 600;
+      color: #7a828c;
+      background: #fff;
+    }
+    .mt-send {
+      margin-left: auto;
+      width: 70px;
+      height: 70px;
+      border-radius: 18px;
+      background: var(--ink);
+    }
+    .mt-said {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 40px;
+      line-height: 1.15;
+      margin-top: 8px;
+      min-height: 140px;
+    }
+    .mt-wavebox {
+      margin-top: 18px;
+      height: 150px;
+      border-radius: 26px;
+      background: var(--yellow);
+      border: 3px solid var(--ink);
+    }
+    .mt-mic {
+      position: absolute;
+      left: 50%;
+      bottom: 150px;
+      width: 230px;
+      height: 230px;
+      margin-left: -115px;
+      border-radius: 50%;
+      background: var(--ink);
+      box-shadow: 0 0 0 14px var(--yellow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mt-mic svg {
+      width: 110px;
+      height: 110px;
+      fill: var(--yellow);
+    }
+    .lv-sheet-copy {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 430px;
+      background: #fff;
+      border-top: 3px solid var(--ink);
+      border-radius: 36px 36px 0 0;
+      padding: 28px 30px 0;
+      z-index: 10;
+    }
+    /* Κούπες καφέ σε κάτοψη */
+    .mt-cup {
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      margin: -140px 0 0 -140px;
+    }
+    .mt-saucer {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: #f7f5f0;
+      box-shadow: 0 16px 30px rgba(0, 0, 0, 0.38), inset 0 0 0 10px #ebe7df;
+    }
+    .mt-handle {
+      position: absolute;
+      left: 196px;
+      top: 116px;
+      width: 74px;
+      height: 46px;
+      border-radius: 23px;
+      background: #fbfaf7;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
+    .mt-mug {
+      position: absolute;
+      left: 45px;
+      top: 45px;
+      width: 190px;
+      height: 190px;
+      border-radius: 50%;
+      background: #fbfaf7;
+      box-shadow: 0 8px 14px rgba(0, 0, 0, 0.25);
+    }
+    .mt-coffee {
+      position: absolute;
+      left: 22px;
+      top: 22px;
+      width: 146px;
+      height: 146px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 44% 40%, #d8b07c 0 14%, #a9733f 30%, #6b3f22 52%, #4a2c1a 70%);
+    }
+    /* Κάρτα ραντεβού */
+    #mt-card {
+      position: absolute;
+      left: 550px;
+      top: 258px;
+      width: 820px;
+      background: #fff;
+      border-radius: 34px;
+      padding: 36px 44px 34px;
+      box-shadow: 0 30px 60px rgba(0, 0, 0, 0.35), 0 6px 14px rgba(0, 0, 0, 0.2);
+      font-family: var(--font-ui);
+      color: var(--ink);
+      z-index: 20;
+    }
+    #mt-cardfill {
+      position: absolute;
+      inset: 0;
+      border-radius: 34px;
+      background: var(--yellow);
+      opacity: 0;
+    }
+    .mt-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--ink-2);
+    }
+    .mt-row svg {
+      width: 36px;
+      height: 36px;
+      fill: var(--ink-2);
+    }
+    .mt-name {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 68px;
+      line-height: 1.05;
+      margin: 6px 0 4px;
+    }
+    .mt-feats {
+      margin: 22px 0 22px;
+      border-top: 3px solid var(--line);
+      padding-top: 18px;
+    }
+    .mt-feat {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 32px;
+      font-weight: 700;
+      margin: 10px 0;
+    }
+    .mt-feat svg {
+      width: 38px;
+      height: 38px;
+      flex: none;
+    }
+    .mt-fit {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+    .mt-av {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--yellow);
+      border: 3px solid var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 28px;
+      color: var(--ink);
+    }
+    .mt-av + .mt-av {
+      margin-left: -22px;
+    }
+    .mt-white {
+      color: #fff;
+    }
+  </style>
+
+  <div id="root" data-composition-id="meetup" data-width="1920" data-height="1080">
+    <div class="world g-wood"></div>
+
+    <div class="mt-cup" id="mt-cup1" style="left: 330px; top: 270px">
+      <div class="mt-saucer"></div><div class="mt-handle"></div><div class="mt-mug"><div class="mt-coffee"></div></div>
+    </div>
+    <div class="mt-cup" id="mt-cup2" style="left: 1590px; top: 270px">
+      <div class="mt-saucer"></div><div class="mt-handle" style="left: 10px"></div><div class="mt-mug"><div class="mt-coffee"></div></div>
+    </div>
+
+    <!-- Κινητό Μαρίας (τελική οθόνη της live) -->
+    <div class="phone" id="mt-phM" style="left: 150px; top: 160px" data-layout-ignore>
+      <div class="screen">
+        <div class="notch"></div>
+        <div class="status" data-layout-ignore><span>09:15</span><div class="batt"></div></div>
+        <div class="view mt-view" style="padding-top: 14px">
+          <div class="appbar">Ζωντανή συζήτηση<small>με τον Δημήτρη</small></div>
+          <div style="position: absolute; left: 30px; right: 30px; top: 123px; bottom: 140px; overflow: hidden"><div style="transform: translateY(-84px)">
+            <div class="bubble out">Γεια σου Δημήτρη! Χαίρομαι που γνωριζόμαστε.</div>
+            <div class="mt-capl"><i></i>Ο Δημήτρης μιλάει</div>
+            <div class="bubble in">Κι εγώ! Θες να πάμε για καφέ το Σάββατο;</div>
+            <div class="bubble out">Ναι, γιατί όχι!</div>
+            <div class="mt-capl"><i></i>Ο Δημήτρης μιλάει</div>
+            <div class="bubble in">Τέλεια! Ξέρω ένα ήσυχο καφέ στα Σεπόλια.</div>
+          </div></div>
+          <div class="mt-compose">Γράψε…<div class="mt-send"></div></div>
+        </div>
+        <div style="position: absolute; inset: 0; background: rgba(17, 20, 24, 0.35); z-index: 9"></div>
+        <div class="lv-sheet-copy">
+          <div style="font-size: 26px; font-weight: 800; color: var(--accent); margin-bottom: 12px">Πρόταση UNIFY</div>
+          <div style="font-family: var(--font-display); font-weight: 900; font-size: 46px; line-height: 1.05">Καφέ «Ράμπα»</div>
+          <div style="font-size: 28px; font-weight: 700; color: var(--ink-2); margin-top: 6px; line-height: 1.2">Σεπόλια · Ήσυχος χώρος · Χωρίς σκαλοπάτια</div>
+          <div style="font-size: 28px; font-weight: 800; color: var(--accent); margin: 10px 0 18px">Ταιριάζει και στους δύο</div>
+          <div class="btn" style="position: absolute; left: 30px; right: 30px; bottom: 40px">Κλείστηκε · Σάββατο 11:00</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Κινητό Δημήτρη (τελική οθόνη της live) -->
+    <div class="phone" id="mt-phD" style="left: 1345px; top: 160px" data-layout-ignore>
+      <div class="screen">
+        <div class="notch"></div>
+        <div class="status" data-layout-ignore><span>09:15</span><div class="batt"></div></div>
+        <div class="view mt-view" style="padding-top: 14px">
+          <div class="appbar">Ζωντανή συζήτηση<small>με τη Μαρία</small></div>
+          <div style="font-size: 28px; font-weight: 800; color: var(--ink-2); margin-top: 10px">Η Μαρία λέει:</div>
+          <div class="mt-said">Ναι, γιατί όχι!</div>
+          <div class="mt-wavebox"></div>
+          <div class="mt-mic"><svg viewBox="0 0 24 24"><path d="M12 14c1.7 0 3-1.3 3-3V5c0-1.7-1.3-3-3-3S9 3.3 9 5v6c0 1.7 1.3 3 3 3zm5.3-3c0 3-2.5 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.4 2.7 6.2 6 6.7V21h2v-3.3c3.3-.5 6-3.3 6-6.7h-1.7z" /></svg></div>
+          <div style="position: absolute; left: 0; right: 0; bottom: 60px; text-align: center; font-family: var(--font-display); font-weight: 900; font-size: 40px">Κράτα και μίλα</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Κάρτα ραντεβού -->
+    <div id="mt-card">
+      <div id="mt-cardfill"></div>
+      <div id="mt-cardbody" style="position: relative">
+        <div class="mt-row mt-r"><svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z" /></svg>Σάββατο · 11:00</div>
+        <div class="mt-name mt-r">Καφέ «Ράμπα»</div>
+        <div class="mt-row mt-r"><svg viewBox="0 0 24 24"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5c-1.4 0-2.5-1.1-2.5-2.5S10.6 6.5 12 6.5s2.5 1.1 2.5 2.5-1.1 2.5-2.5 2.5z" /></svg>Σεπόλια</div>
+        <div class="mt-feats">
+          <div class="mt-feat mt-r"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#111418" /><path d="M7 12.5l3 3 7-7" stroke="#ffd21f" stroke-width="2.6" fill="none" /></svg>Είσοδος χωρίς σκαλοπάτια</div>
+          <div class="mt-feat mt-r"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#111418" /><path d="M7 12.5l3 3 7-7" stroke="#ffd21f" stroke-width="2.6" fill="none" /></svg>Ήσυχος χώρος</div>
+          <div class="mt-feat mt-r"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#111418" /><path d="M7 12.5l3 3 7-7" stroke="#ffd21f" stroke-width="2.6" fill="none" /></svg>Προσβάσιμη τουαλέτα</div>
+        </div>
+        <div class="mt-fit mt-r" id="mt-fit"><span class="mt-av">Μ</span><span class="mt-av">Δ</span>Ταιριάζει και στους δύο</div>
+      </div>
+    </div>
+
+    <div class="title mt-white" id="mt-t1" style="left: 0; right: 0; top: 806px; text-align: center; font-size: 84px">
+      <span class="w">Από </span><span class="w">τη </span><span class="w">συζήτηση, </span><span class="w">στο </span><span class="w">τραπέζι.</span>
+    </div>
+    <div class="title mt-white" id="mt-t2" style="left: 0; right: 0; top: 806px; text-align: center; font-size: 84px">
+      <span class="w">Ταιριάζει </span><span class="w">και </span><span class="w">στους </span><span class="w">δύο.</span>
+    </div>
+    <div class="subtitle mt-white" id="mt-s2" style="left: 0; right: 0; top: 905px; text-align: center; opacity: 0">Χωρίς να αποκαλυφθούν οι ανάγκες κανενός.</div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      const wordsIn = (sel, at) =>
+        tl.fromTo(sel + " .w", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.067, ease: "power2.out" }, at);
+      const out = (sel, at) => tl.to(sel, { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power3.in" }, at);
+      gsap.set("#mt-t2 .w", { opacity: 0 });
+
+      // Τα κινητά «ακουμπάνε» στο τραπέζι
+      tl.fromTo("#mt-phM", { scale: 0.85, x: 0, y: 0, rotation: 0, transformOrigin: "0 0" }, { scale: 0.42, x: -10, y: 470, rotation: -9, duration: 0.9, ease: "power2.inOut" }, 0.1);
+      tl.fromTo("#mt-phD", { scale: 0.85, x: 0, y: 0, rotation: 0, transformOrigin: "0 0" }, { scale: 0.42, x: 235, y: 440, rotation: 8, duration: 0.9, ease: "power2.inOut" }, 0.14);
+      // Οι καφέδες μπαίνουν από πάνω
+      tl.fromTo("#mt-cup1", { x: -260, y: -420, rotation: -14 }, { x: 0, y: 0, rotation: 0, duration: 0.8, ease: "expo.out" }, 0.55);
+      tl.fromTo("#mt-cup2", { x: 260, y: -420, rotation: 14 }, { x: 0, y: 0, rotation: 0, duration: 0.8, ease: "expo.out" }, 0.72);
+      // Η κάρτα ανεβαίνει ανάμεσα στα κινητά
+      tl.fromTo("#mt-card", { y: 520, scale: 0.85, opacity: 1 }, { y: 0, scale: 1, duration: 0.75, ease: "expo.out" }, 0.85);
+      tl.fromTo("#mt-card .mt-r", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, stagger: 0.18, ease: "power2.out" }, 1.25);
+
+      wordsIn("#mt-t1", 2.3);
+      tl.fromTo("#mt-fit", { scale: 1 }, { scale: 1.08, duration: 0.2, ease: "power2.out", transformOrigin: "0% 50%" }, 4.6);
+      tl.to("#mt-fit", { scale: 1, duration: 0.3, ease: "power2.inOut" }, 4.8);
+      out("#mt-t1", 5.4);
+      wordsIn("#mt-t2", 5.6);
+      tl.fromTo("#mt-s2", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2 }, 6.3);
+      out("#mt-t2", 9.3);
+      out("#mt-s2", 9.3);
+
+      // Η κάρτα γίνεται ο επόμενος κόσμος (κίτρινο)
+      tl.to("#mt-cardbody", { opacity: 0, filter: "blur(10px)", duration: 0.25 }, 9.55);
+      tl.to("#mt-cardfill", { opacity: 1, duration: 0.3 }, 9.55);
+      tl.to("#mt-card", { scale: 5, borderRadius: 0, duration: 0.7, ease: "power2.inOut" }, 9.6);
+      tl.to("#mt-cardfill", { borderRadius: 0, duration: 0.7, ease: "power2.inOut" }, 9.6);
+
+      window.__timelines["meetup"] = tl;
+    })();
+  </script>
+</template>

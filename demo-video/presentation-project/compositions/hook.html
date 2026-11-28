@@ -1,0 +1,341 @@
+<template>
+  <link rel="stylesheet" href="assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="assets/app.css" />
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    .hk-avatar {
+      width: 200px;
+      height: 200px;
+      margin: 0 auto;
+      border-radius: 50%;
+      background: #dfe2e6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 96px;
+      color: var(--ink);
+    }
+    .hk-callbtns {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 120px;
+      display: flex;
+      justify-content: space-around;
+      text-align: center;
+      font-size: 28px;
+      font-weight: 700;
+    }
+    .hk-circ {
+      width: 128px;
+      height: 128px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 14px;
+    }
+    .hk-circ svg {
+      width: 60px;
+      height: 60px;
+      fill: #fff;
+    }
+    /* Γενική εφαρμογή chat (ο «παλιός τρόπος»): ουδέτερα γκρι, καθόλου κίτρινο */
+    .hk-gin {
+      background: #e6e8eb;
+      color: var(--ink);
+      border-radius: 30px 30px 30px 8px;
+      padding: 20px 24px;
+      font-size: 30px;
+      font-weight: 600;
+      max-width: 86%;
+      margin-bottom: 16px;
+    }
+    .hk-voice {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .hk-play {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: #5b6470;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+    }
+    .hk-play svg {
+      width: 34px;
+      height: 34px;
+      fill: #fff;
+    }
+    .hk-bars {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 56px;
+    }
+    .hk-bars i {
+      display: block;
+      width: 7px;
+      border-radius: 4px;
+      background: #5b6470;
+    }
+    .hk-photo {
+      width: 360px;
+      height: 300px;
+      border-radius: 26px;
+      overflow: hidden;
+      position: relative;
+      background: linear-gradient(#8ec5e8 0 52%, #2f7fb5 52% 74%, #e8d3a0 74%);
+    }
+    .hk-sun {
+      position: absolute;
+      left: 236px;
+      top: 40px;
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      background: #ffe9a6;
+    }
+    .hk-readout {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      bottom: 150px;
+      background: var(--ink);
+      color: #fff;
+      border-radius: 24px;
+      padding: 22px 26px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 30px;
+      font-weight: 700;
+    }
+    .hk-readout svg {
+      width: 44px;
+      height: 44px;
+      fill: var(--yellow);
+      flex: none;
+    }
+    .hk-ginput {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      bottom: 28px;
+      height: 92px;
+      border-radius: 46px;
+      background: #eef0f2;
+      display: flex;
+      align-items: center;
+      padding: 0 30px;
+      font-size: 28px;
+      font-weight: 600;
+      color: #7a828c;
+    }
+    .hk-off {
+      position: absolute;
+      inset: 0;
+      background: #15171b;
+      opacity: 0;
+      z-index: 20;
+    }
+    #hk-flood {
+      position: absolute;
+      inset: 0;
+      z-index: 80;
+      clip-path: circle(0px at 500px 616px);
+    }
+  </style>
+
+  <div id="root" data-composition-id="hook" data-width="1920" data-height="1080">
+    <div class="world g-pavement"></div>
+
+    <!-- Α. Κινητό της Μαρίας: εισερχόμενη κλήση -->
+    <div class="phone" id="hk-phA" style="left: 250px; top: 96px" data-layout-allow-overflow>
+      <div class="screen">
+        <div class="notch"></div>
+        <div class="status" data-layout-ignore><span>10:24</span><div class="batt"></div></div>
+        <div class="view" id="hk-call">
+          <div style="text-align: center; margin-top: 110px">
+            <div class="hk-avatar">Δ</div>
+            <div style="font-family: var(--font-display); font-weight: 800; font-size: 58px; margin-top: 34px">Δημήτρης</div>
+            <div style="font-size: 30px; font-weight: 600; color: var(--ink-2); margin-top: 10px">Εισερχόμενη κλήση…</div>
+          </div>
+          <div class="hk-callbtns">
+            <div>
+              <div class="hk-circ" id="hk-decline" style="background: var(--red)">
+                <svg viewBox="0 0 24 24" style="transform: rotate(135deg)"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" /></svg>
+              </div>
+              Απόρριψη
+            </div>
+            <div>
+              <div class="hk-circ" style="background: var(--green)">
+                <svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z" /></svg>
+              </div>
+              Αποδοχή
+            </div>
+          </div>
+        </div>
+        <div class="view" id="hk-missed" style="opacity: 0; background: #fff">
+          <div class="appbar">Κλήσεις</div>
+          <div style="border-bottom: 3px solid var(--line); padding: 18px 0 22px">
+            <div style="font-family: var(--font-display); font-weight: 800; font-size: 42px; color: var(--red)">Αναπάντητη κλήση</div>
+            <div style="font-size: 28px; font-weight: 600; color: var(--ink-2); margin-top: 6px">Δημήτρης · 10:24</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Β. Κινητό του Νίκου: φωνητικό χωρίς κείμενο -->
+    <div class="phone" id="hk-phB" style="left: 250px; top: 96px; opacity: 0" data-layout-allow-overflow>
+      <div class="screen">
+        <div class="notch"></div>
+        <div class="status" data-layout-ignore><span>12:08</span><div class="batt"></div></div>
+        <div class="view">
+          <div class="appbar">Ελένη<small>Συνομιλία</small></div>
+          <div class="hk-gin">Γεια! Άκου τι έγινε σήμερα:</div>
+          <div class="hk-gin hk-voice">
+            <div class="hk-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></div>
+            <div class="hk-bars">
+              <i style="height: 20px"></i><i style="height: 36px"></i><i style="height: 50px"></i><i style="height: 30px"></i><i style="height: 44px"></i><i style="height: 22px"></i><i style="height: 54px"></i><i style="height: 34px"></i><i style="height: 26px"></i><i style="height: 46px"></i><i style="height: 18px"></i><i style="height: 38px"></i><i style="height: 28px"></i>
+            </div>
+            <span style="font-size: 28px; font-weight: 700">0:12</span>
+          </div>
+          <div class="hk-ginput">Γράψε μήνυμα…</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Γ. Κινητό του Δημήτρη: φωτογραφία χωρίς περιγραφή -->
+    <div class="phone" id="hk-phC" style="left: 250px; top: 96px; opacity: 0" data-layout-allow-overflow>
+      <div class="screen">
+        <div class="notch"></div>
+        <div class="status" data-layout-ignore><span>18:40</span><div class="batt"></div></div>
+        <div class="view">
+          <div class="appbar">Κώστας<small>Συνομιλία</small></div>
+          <div class="hk-gin">Δες πού είμαι!</div>
+          <div style="position: relative; width: 360px">
+            <div class="hk-photo"><div class="hk-sun"></div></div>
+            <div class="focusring" style="left: -12px; top: -12px; width: 384px; height: 324px; border-radius: 34px"></div>
+          </div>
+          <div class="hk-readout" id="hk-readout">
+            <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.8-1-3.3-2.5-4v8c1.5-.7 2.5-2.2 2.5-4z" /></svg>
+            <span>«Εικόνα»</span>
+          </div>
+          <div class="hk-ginput">Γράψε μήνυμα…</div>
+        </div>
+        <div class="hk-off" id="hk-off"></div>
+      </div>
+    </div>
+
+    <div class="finger" id="hk-finger" style="left: 0; top: 0; opacity: 0" data-layout-allow-overflow data-layout-ignore></div>
+
+    <!-- Τίτλοι -->
+    <div class="title" id="hk-t1" style="left: 900px; top: 360px; width: 900px">
+      <span class="w">Η </span><span class="w">Μαρία </span><span class="w">δεν </span><span class="w">μιλάει.</span>
+    </div>
+    <div class="subtitle" id="hk-s1" style="left: 900px; top: 470px; width: 880px; opacity: 0">Μια κλήση μένει αναπάντητη.</div>
+
+    <div class="title" id="hk-t2" style="left: 900px; top: 360px; width: 900px">
+      <span class="w">Ο </span><span class="w">Νίκος </span><span class="w">δεν </span><span class="w">ακούει.</span>
+    </div>
+    <div class="subtitle" id="hk-s2" style="left: 900px; top: 470px; width: 880px; opacity: 0">Ένα φωνητικό, χωρίς κείμενο.</div>
+
+    <div class="title" id="hk-t3" style="left: 900px; top: 300px; width: 940px">
+      <span class="w">Ο </span><span class="w">Δημήτρης </span><span class="w">δεν </span><br /><span class="w">βλέπει </span><span class="w">την </span><span class="w">οθόνη.</span>
+    </div>
+    <div class="subtitle" id="hk-s3" style="left: 900px; top: 502px; width: 900px; opacity: 0">Ο αναγνώστης οθόνης λέει μόνο «Εικόνα».</div>
+
+    <div class="title" id="hk-t4" style="left: 900px; top: 330px; width: 940px; font-size: 104px">
+      <span class="w">Ίδια </span><span class="w">εφαρμογή.</span><br /><span class="w">Καμία </span><span class="w">συζήτηση.</span>
+    </div>
+
+    <div class="world g-tactile" id="hk-flood"></div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      function wordsIn(sel, at) {
+        tl.fromTo(
+          sel + " .w",
+          { opacity: 0, filter: "blur(6px)" },
+          { opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.067, ease: "power2.out" },
+          at,
+        );
+      }
+      function blurOut(sel, at) {
+        tl.to(sel, { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power3.in" }, at);
+      }
+      function lineIn(sel, at) {
+        tl.fromTo(sel, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out" }, at);
+      }
+      // Αρχικές καταστάσεις (ντετερμινιστικές για κάθε seek)
+      gsap.set(["#hk-t2 .w", "#hk-t3 .w", "#hk-t4 .w"], { opacity: 0 });
+
+      // ── Α: δόνηση κλήσης ──
+      tl.fromTo("#hk-phA", { rotation: -1.2 }, { rotation: 1.2, duration: 0.06, repeat: 13, yoyo: true, ease: "sine.inOut" }, 0.25);
+      tl.set("#hk-phA", { rotation: 0 }, 1.09);
+      tl.fromTo("#hk-phA", { rotation: -1.2 }, { rotation: 1.2, duration: 0.06, repeat: 13, yoyo: true, ease: "sine.inOut", immediateRender: false }, 1.65);
+      tl.set("#hk-phA", { rotation: 0 }, 2.49);
+      wordsIn("#hk-t1", 0.1);
+
+      // Δάχτυλο: μπαίνει από κάτω αριστερά, πατά «Απόρριψη»
+      tl.fromTo("#hk-finger", { x: 160, y: 1180, opacity: 1 }, { x: 382, y: 905, opacity: 1, duration: 0.55, ease: "expo.out" }, 2.55);
+      tl.to("#hk-finger", { scale: 0.82, duration: 0.08, ease: "power2.in" }, 3.12);
+      tl.to("#hk-finger", { scale: 1, duration: 0.14, ease: "power2.out" }, 3.2);
+      tl.to("#hk-decline", { scale: 0.9, duration: 0.08 }, 3.12);
+      tl.to("#hk-decline", { scale: 1, duration: 0.14 }, 3.2);
+      tl.to("#hk-call", { opacity: 0, duration: 0.15 }, 3.22);
+      tl.fromTo("#hk-missed", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 3.25);
+      tl.to("#hk-finger", { x: 120, y: 1200, duration: 0.35, ease: "power3.in" }, 3.55);
+      lineIn("#hk-s1", 3.28);
+
+      // ── Whip σε Β ──
+      tl.to("#hk-phA", { x: -1400, filter: "blur(14px)", duration: 0.25, ease: "power3.in" }, 4.55);
+      blurOut("#hk-t1", 4.55);
+      blurOut("#hk-s1", 4.55);
+      tl.fromTo("#hk-phB", { x: 1800, opacity: 1, filter: "blur(14px)" }, { x: 0, opacity: 1, filter: "blur(0px)", duration: 0.3, ease: "expo.out" }, 4.78);
+      wordsIn("#hk-t2", 4.9);
+      lineIn("#hk-s2", 5.55);
+
+      // ── Whip σε Γ ──
+      tl.to("#hk-phB", { x: -1400, filter: "blur(14px)", duration: 0.25, ease: "power3.in" }, 7.2);
+      blurOut("#hk-t2", 7.2);
+      blurOut("#hk-s2", 7.2);
+      tl.fromTo("#hk-phC", { x: 1800, opacity: 1, filter: "blur(14px)" }, { x: 0, opacity: 1, filter: "blur(0px)", duration: 0.3, ease: "expo.out" }, 7.43);
+      wordsIn("#hk-t3", 7.55);
+      tl.fromTo("#hk-readout", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.3, ease: "expo.out" }, 8.1);
+      lineIn("#hk-s3", 8.45);
+
+      // ── Δ: οι οθόνες σβήνουν, «Ίδια εφαρμογή. Καμία συζήτηση.» ──
+      blurOut("#hk-t3", 10.05);
+      blurOut("#hk-s3", 10.05);
+      tl.to("#hk-off", { opacity: 1, duration: 0.35, ease: "power2.inOut" }, 10.15);
+      wordsIn("#hk-t4", 10.35);
+
+      // ── Η σβηστή οθόνη ανάβει κίτρινη και γίνεται ο κόσμος ──
+      tl.to("#hk-off", { backgroundColor: "#ffd21f", duration: 0.22, ease: "power2.out" }, 11.85);
+      blurOut("#hk-t4", 12.0);
+      tl.fromTo(
+        "#hk-flood",
+        { clipPath: "circle(0px at 500px 616px)" },
+        { clipPath: "circle(2300px at 500px 616px)", duration: 0.55, ease: "power2.in" },
+        12.02,
+      );
+
+      window.__timelines["hook"] = tl;
+    })();
+  </script>
+</template>

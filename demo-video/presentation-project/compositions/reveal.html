@@ -1,0 +1,68 @@
+<template>
+  <link rel="stylesheet" href="assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="assets/app.css" />
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    #rv-name {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 300px;
+      text-align: center;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 280px;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    #rv-name span {
+      display: inline-block;
+    }
+    #rv-panel {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 1080px;
+      z-index: 40;
+    }
+  </style>
+
+  <div id="root" data-composition-id="reveal" data-width="1920" data-height="1080">
+    <div class="world g-tactile"></div>
+
+    <div class="title" id="rv-q" style="left: 200px; top: 330px; width: 1520px; font-size: 112px">
+      <span class="w">Κι </span><span class="w">αν </span><span class="w">άλλαζε </span><span class="w">το </span><span class="w">μήνυμα,</span><br /><span class="w">όχι </span><span class="w">ο </span><span class="w accent">άνθρωπος;</span>
+    </div>
+
+    <div id="rv-name"><span>U</span><span>N</span><span>I</span><span>F</span><span>Y</span></div>
+    <div class="subtitle" id="rv-sub" style="left: 0; right: 0; top: 640px; text-align: center; color: var(--ink); font-size: 52px; opacity: 0">
+      Κοινωνική εφαρμογή για άτομα με αναπηρία.
+    </div>
+
+    <div class="world g-stone" id="rv-panel"></div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      tl.fromTo("#rv-q .w", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.09, ease: "power2.out" }, 0.25);
+      tl.to("#rv-q", { opacity: 0, filter: "blur(10px)", duration: 0.2, ease: "power3.in" }, 3.0);
+
+      tl.fromTo("#rv-name span", { opacity: 0.0, filter: "blur(10px)", y: 30 }, { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.35, stagger: 0.1, ease: "expo.out" }, 3.25);
+      tl.fromTo("#rv-sub", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out" }, 3.95);
+
+      // Η «πέτρα» της εφαρμογής ανεβαίνει από κάτω και γίνεται ο επόμενος κόσμος
+      tl.fromTo("#rv-panel", { y: 1080 }, { y: 0, duration: 0.45, ease: "power3.in" }, 5.95);
+      tl.to(["#rv-name", "#rv-sub"], { y: -160, filter: "blur(10px)", opacity: 0, duration: 0.4, ease: "power3.in" }, 5.98);
+
+      window.__timelines["reveal"] = tl;
+    })();
+  </script>
+</template>

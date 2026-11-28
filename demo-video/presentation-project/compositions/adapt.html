@@ -1,0 +1,283 @@
+<template>
+  <link rel="stylesheet" href="assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="assets/app.css" />
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    .ad-q {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 40px;
+      line-height: 1.12;
+      margin: 26px 0 30px;
+    }
+    .ad-step {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--ink-2);
+    }
+    .ad-readout {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      bottom: 210px;
+      background: var(--ink);
+      color: #fff;
+      border-radius: 22px;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 28px;
+      font-weight: 700;
+    }
+    .ad-readout svg {
+      width: 40px;
+      height: 40px;
+      fill: var(--yellow);
+      flex: none;
+    }
+    .ad-row {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      border: 3px solid var(--line);
+      border-radius: 22px;
+      padding: 20px 22px;
+      margin-bottom: 16px;
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .ad-row svg {
+      width: 44px;
+      height: 44px;
+      flex: none;
+    }
+    .ad-row small {
+      display: block;
+      font-size: 26px;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+    .ad-tile {
+      height: 120px;
+      border-radius: 24px;
+      background: var(--ink);
+      color: var(--yellow);
+      display: flex;
+      align-items: center;
+      padding: 0 28px;
+      gap: 18px;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 36px;
+      margin-bottom: 18px;
+    }
+    .ad-tile svg {
+      width: 48px;
+      height: 48px;
+      fill: var(--yellow);
+    }
+    .ad-mic {
+      width: 280px;
+      height: 280px;
+      border-radius: 50%;
+      background: var(--ink);
+      margin: 40px auto 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 16px var(--yellow);
+    }
+    .ad-mic svg {
+      width: 130px;
+      height: 130px;
+      fill: var(--yellow);
+    }
+    .ad-whotxt {
+      position: absolute;
+      font-family: var(--font-display);
+      width: 280px;
+    }
+    .ad-whotxt b {
+      display: block;
+      font-weight: 900;
+      font-size: 48px;
+      color: var(--ink);
+    }
+    .ad-whotxt span {
+      display: block;
+      font-weight: 700;
+      font-size: 30px;
+      line-height: 1.2;
+      color: var(--ink-2);
+      margin-top: 8px;
+    }
+  </style>
+
+  <div id="root" data-composition-id="adapt" data-width="1920" data-height="1080">
+    <div class="world g-stone"></div>
+
+    <!-- Ετικέτες προσώπων -->
+    <div class="ad-whotxt" id="ad-whoM" style="left: 40px; top: 470px">
+      <b>Μαρία</b><span>Δεν χρησιμοποιεί προφορικό λόγο</span>
+    </div>
+    <div class="ad-whotxt" id="ad-whoD" style="left: 1620px; top: 470px">
+      <b>Δημήτρης</b><span>Είναι τυφλός</span>
+    </div>
+
+    <!-- Κινητό Μαρίας -->
+    <div class="phone" id="ad-phM" style="left: 330px; top: 210px" data-layout-allow-overflow>
+      <div class="screen">
+        <div class="notch"></div>
+        <div class="status" data-layout-ignore><span>09:12</span><div class="batt"></div></div>
+        <div class="view" id="ad-m1">
+          <div class="ad-step">Βήμα 1 από 3</div>
+          <div class="ad-q">Πώς στέλνεις μηνύματα;</div>
+          <div class="opt" id="ad-m1a"><div class="radio"><i id="ad-m1a-dot" style="opacity: 0"></i></div>Γράφοντας</div>
+          <div class="opt"><div class="radio"></div>Μιλώντας</div>
+        </div>
+        <div class="view" id="ad-m2" style="opacity: 0">
+          <div class="ad-step">Βήμα 2 από 3</div>
+          <div class="ad-q">Πώς θες να λαμβάνεις όσα σου γράφουν;</div>
+          <div class="opt" id="ad-m2a"><div class="radio"><i id="ad-m2a-dot" style="opacity: 0"></i></div>Ως κείμενο</div>
+          <div class="opt"><div class="radio"></div>Ως ήχο</div>
+          <div class="opt"><div class="radio"></div>Και τα δύο</div>
+        </div>
+        <div class="view" id="ad-m3" style="opacity: 0">
+          <div class="appbar">Γεια σου, Μαρία<small>Τα μηνύματα έρχονται ως κείμενο</small></div>
+          <div class="ad-tile" id="ad-tile-people"><svg viewBox="0 0 24 24"><path d="M16 11c1.7 0 3-1.3 3-3s-1.3-3-3-3-3 1.3-3 3 1.3 3 3 3zm-8 0c1.7 0 3-1.3 3-3S9.7 5 8 5 5 6.3 5 8s1.3 3 3 3zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0c-.3 0-.6 0-1 .1 1.2.8 2 2 2 3.4V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z" /></svg>Άτομα κοντά σου</div>
+          <div class="ad-row" id="ad-rowAI">
+            <svg viewBox="0 0 24 24" fill="#0b4da2"><path d="M12 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" /></svg>
+            <div>Προτάσεις απαντήσεων AI<small>Ενεργές</small></div>
+          </div>
+          <div class="ad-row" id="ad-rowVoice">
+            <svg viewBox="0 0 24 24" fill="#111418"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.8-1-3.3-2.5-4v8c1.5-.7 2.5-2.2 2.5-4z" /></svg>
+            <div>Η φωνή μου<small>Γυναικεία φωνή 1 — έτσι ακούγονται τα μηνύματά μου</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Κινητό Δημήτρη -->
+    <div class="phone" id="ad-phD" style="left: 1090px; top: 210px" data-layout-allow-overflow>
+      <div class="screen">
+        <div class="notch"></div>
+        <div class="status" data-layout-ignore><span>09:12</span><div class="batt"></div></div>
+        <div class="view" id="ad-d1">
+          <div class="ad-step">Βήμα 1 από 3</div>
+          <div class="ad-q">Πώς στέλνεις μηνύματα;</div>
+          <div class="opt"><div class="radio"></div>Γράφοντας</div>
+          <div class="opt" id="ad-d1b"><div class="radio"><i id="ad-d1b-dot" style="opacity: 0"></i></div>Μιλώντας<div class="focusring" id="ad-d1-ring" style="inset: -12px; opacity: 0"></div></div>
+          <div class="ad-readout" id="ad-d1-read" style="opacity: 0">
+            <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.8-1-3.3-2.5-4v8c1.5-.7 2.5-2.2 2.5-4z" /></svg>
+            <span>«Μιλώντας, επιλεγμένο»</span>
+          </div>
+        </div>
+        <div class="view" id="ad-d2" style="opacity: 0">
+          <div class="ad-step">Βήμα 2 από 3</div>
+          <div class="ad-q">Πώς θες να λαμβάνεις όσα σου γράφουν;</div>
+          <div class="opt"><div class="radio"></div>Ως κείμενο</div>
+          <div class="opt" id="ad-d2b"><div class="radio"><i id="ad-d2b-dot" style="opacity: 0"></i></div>Ως ήχο<div class="focusring" id="ad-d2-ring" style="inset: -12px; opacity: 0"></div></div>
+          <div class="opt"><div class="radio"></div>Και τα δύο</div>
+          <div class="ad-readout" id="ad-d2-read" style="opacity: 0; bottom: 150px">
+            <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.8-1-3.3-2.5-4v8c1.5-.7 2.5-2.2 2.5-4z" /></svg>
+            <span>«Ως ήχο, επιλεγμένο»</span>
+          </div>
+        </div>
+        <div class="view" id="ad-d3" style="opacity: 0; text-align: center">
+          <div class="appbar" style="font-size: 44px">Γεια σου, Δημήτρη</div>
+          <div class="ad-mic"><svg viewBox="0 0 24 24"><path d="M12 14c1.7 0 3-1.3 3-3V5c0-1.7-1.3-3-3-3S9 3.3 9 5v6c0 1.7 1.3 3 3 3zm5.3-3c0 3-2.5 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.4 2.7 6.2 6 6.7V21h2v-3.3c3.3-.5 6-3.3 6-6.7h-1.7z" /></svg></div>
+          <div style="font-family: var(--font-display); font-weight: 900; font-size: 46px">Πάτα και μίλα</div>
+          <div class="ad-row" id="ad-rowRead" style="margin-top: 34px; text-align: left; font-size: 30px">
+            <svg viewBox="0 0 24 24" fill="#111418"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.8-1-3.3-2.5-4v8c1.5-.7 2.5-2.2 2.5-4z" /></svg>
+            <div>Τα μηνύματα σού διαβάζονται φωναχτά</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="finger" id="ad-finger" style="left: 0; top: 0; opacity: 0" data-layout-allow-overflow data-layout-ignore></div>
+
+    <!-- Τίτλοι (πάνω ζώνη) -->
+    <div class="title" id="ad-t1" style="left: 0; right: 0; top: 70px; text-align: center; font-size: 80px">
+      <span class="w">Λες </span><span class="w">πώς </span><span class="w">επικοινωνείς.</span>
+    </div>
+    <div class="title" id="ad-t2" style="left: 0; right: 0; top: 70px; text-align: center; font-size: 80px">
+      <span class="w">Η </span><span class="w">εφαρμογή </span><span class="w">αλλάζει </span><span class="w">για </span><span class="w accent">σένα.</span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      function wordsIn(sel, at) {
+        tl.fromTo(sel + " .w", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.067, ease: "power2.out" }, at);
+      }
+      function swap(outSel, inSel, at) {
+        tl.to(outSel, { opacity: 0, filter: "blur(8px)", duration: 0.16, ease: "power3.in" }, at);
+        tl.fromTo(inSel, { opacity: 0, filter: "blur(8px)", scale: 1.03 }, { opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.3, ease: "expo.out" }, at + 0.14);
+      }
+      function tap(x, y, at) {
+        tl.to("#ad-finger", { x: x, y: y, duration: 0.4, ease: "expo.out" }, at - 0.42);
+        tl.to("#ad-finger", { scale: 0.82, duration: 0.07, ease: "power2.in" }, at);
+        tl.to("#ad-finger", { scale: 1, duration: 0.13, ease: "power2.out" }, at + 0.08);
+      }
+      gsap.set("#ad-t2 .w", { opacity: 0 });
+
+      // Τα κινητά ανεβαίνουν
+      tl.fromTo(["#ad-phM", "#ad-phD"], { y: 900 }, { y: 0, duration: 0.7, stagger: 0.12, ease: "expo.out" }, 0.0);
+      tl.fromTo(["#ad-whoM", "#ad-whoD"], { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, stagger: 0.1 }, 0.55);
+      wordsIn("#ad-t1", 0.5);
+
+      // Βήμα 1 — Μαρία: «Γράφοντας»
+      tl.fromTo("#ad-finger", { x: 200, y: 1180, opacity: 1 }, { x: 200, y: 1180, opacity: 1, duration: 0.01 }, 1.0);
+      tap(560, 541, 1.65);
+      tl.to("#ad-m1a", { backgroundColor: "#ffd21f", duration: 0.12 }, 1.7);
+      tl.to("#ad-m1a-dot", { opacity: 1, duration: 0.1 }, 1.7);
+      // Βήμα 1 — Δημήτρης: focus του αναγνώστη οθόνης στο «Μιλώντας»
+      tl.fromTo("#ad-d1-ring", { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 0.25, ease: "expo.out" }, 2.0);
+      tl.to("#ad-d1b", { backgroundColor: "#ffd21f", duration: 0.12 }, 2.55);
+      tl.to("#ad-d1b-dot", { opacity: 1, duration: 0.1 }, 2.55);
+      tl.fromTo("#ad-d1-read", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.25, ease: "expo.out" }, 2.6);
+
+      // Βήμα 2
+      swap("#ad-m1", "#ad-m2", 3.4);
+      swap("#ad-d1", "#ad-d2", 3.5);
+      tap(560, 541, 4.25);
+      tl.to("#ad-m2a", { backgroundColor: "#ffd21f", duration: 0.12 }, 4.3);
+      tl.to("#ad-m2a-dot", { opacity: 1, duration: 0.1 }, 4.3);
+      tl.fromTo("#ad-d2-ring", { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 0.25, ease: "expo.out" }, 4.55);
+      tl.to("#ad-d2b", { backgroundColor: "#ffd21f", duration: 0.12 }, 5.05);
+      tl.to("#ad-d2b-dot", { opacity: 1, duration: 0.1 }, 5.05);
+      tl.fromTo("#ad-d2-read", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.25, ease: "expo.out" }, 5.1);
+      tl.to("#ad-finger", { x: 160, y: 1200, duration: 0.35, ease: "power3.in" }, 5.3);
+
+      // Οι οθόνες ξαναστήνονται για τον καθένα
+      tl.to("#ad-t1", { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power3.in" }, 6.0);
+      swap("#ad-m2", "#ad-m3", 6.1);
+      swap("#ad-d2", "#ad-d3", 6.25);
+      wordsIn("#ad-t2", 6.35);
+
+      // Κάθε οθόνη δείχνει τι ενεργοποιήθηκε για τον άνθρωπό της
+      tl.to("#ad-rowAI", { backgroundColor: "#ffd21f", borderColor: "#111418", duration: 0.25 }, 7.4);
+      tl.to("#ad-rowRead", { backgroundColor: "#ffd21f", borderColor: "#111418", duration: 0.25 }, 7.9);
+      tl.to("#ad-rowVoice", { backgroundColor: "#ffd21f", borderColor: "#111418", duration: 0.25 }, 8.5);
+
+      // Έξοδος: ο Δημήτρης φεύγει δεξιά, το κινητό της Μαρίας πάει στη θέση της επόμενης σκηνής
+      tl.to("#ad-t2", { opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power3.in" }, 9.9);
+      tl.to(["#ad-whoM", "#ad-whoD"], { opacity: 0, duration: 0.18 }, 9.9);
+      tl.to("#ad-phD", { x: 1000, filter: "blur(14px)", duration: 0.35, ease: "power3.in" }, 9.95);
+      tl.to("#ad-phM", { x: -80, y: -140, duration: 0.5, ease: "power2.inOut" }, 10.05);
+      tl.fromTo("#ad-finger", { x: 300, y: 1200, scale: 1 }, { x: 470, y: 330, opacity: 1, duration: 0.3, ease: "expo.out", immediateRender: false }, 10.4);
+      tl.to("#ad-finger", { scale: 0.82, duration: 0.07, ease: "power2.in" }, 10.78);
+      tl.to("#ad-tile-people", { scale: 0.96, duration: 0.07 }, 10.78);
+
+      window.__timelines["adapt"] = tl;
+    })();
+  </script>
+</template>

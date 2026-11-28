@@ -1,0 +1,107 @@
+<template>
+  <link rel="stylesheet" href="assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="assets/app.css" />
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    #cl-plain {
+      position: absolute;
+      inset: 0;
+      background: var(--yellow);
+    }
+    #cl-lockup {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 380px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 34px;
+    }
+    #cl-mark {
+      width: 170px;
+      height: 156px;
+      overflow: visible;
+    }
+    #cl-word {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 150px;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      clip-path: inset(0 100% 0 0);
+    }
+    #cl-tag {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 600px;
+      text-align: center;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 58px;
+      color: var(--ink);
+    }
+    #cl-tag .w {
+      display: inline-block;
+      white-space: pre;
+    }
+  </style>
+
+  <div id="root" data-composition-id="close" data-width="1920" data-height="1080">
+    <div class="world g-tactile"></div>
+    <div id="cl-plain"></div>
+
+    <div class="title" id="cl-t1" style="left: 0; right: 0; top: 330px; text-align: center; font-size: 124px">
+      <span class="w">Δεν </span><span class="w">αλλάζεις </span><span class="w">εσύ.</span><br /><span class="w">Αλλάζει </span><span class="w">το </span><span class="w accent">μήνυμα.</span>
+    </div>
+
+    <div id="cl-lockup">
+      <svg id="cl-mark" viewBox="0 0 120 110">
+        <defs>
+          <clipPath id="cl-clip"><rect id="cl-fillrect" x="0" y="110" width="120" height="110" /></clipPath>
+        </defs>
+        <path id="cl-bfill" clip-path="url(#cl-clip)" fill="#111418"
+          d="M20 8 H100 A14 14 0 0 1 114 22 V68 A14 14 0 0 1 100 82 H54 L30 104 L33 82 H20 A14 14 0 0 1 6 68 V22 A14 14 0 0 1 20 8 Z" />
+        <path id="cl-bline" fill="none" stroke="#111418" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"
+          pathLength="100" stroke-dasharray="100 120" stroke-dashoffset="110"
+          d="M20 8 H100 A14 14 0 0 1 114 22 V68 A14 14 0 0 1 100 82 H54 L30 104 L33 82 H20 A14 14 0 0 1 6 68 V22 A14 14 0 0 1 20 8 Z" />
+        <rect class="cl-bar" x="38" y="33" width="10" height="24" rx="5" fill="#ffd21f" />
+        <rect class="cl-bar" x="55" y="23" width="10" height="44" rx="5" fill="#ffd21f" />
+        <rect class="cl-bar" x="72" y="30" width="10" height="30" rx="5" fill="#ffd21f" />
+      </svg>
+      <div id="cl-word">UNIFY</div>
+    </div>
+    <div id="cl-tag">
+      <span class="w">Διαφορετικοί </span><span class="w">τρόποι. </span><span class="w">Μία </span><span class="w accent">συζήτηση.</span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      tl.fromTo("#cl-plain", { opacity: 1 }, { opacity: 0, duration: 0.5, ease: "power2.out" }, 0.05);
+      tl.fromTo("#cl-t1 .w", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.1, ease: "power2.out" }, 0.45);
+      tl.to("#cl-t1", { opacity: 0, filter: "blur(10px)", duration: 0.2, ease: "power3.in" }, 3.5);
+
+      // Το σήμα: το περίγραμμα σχεδιάζεται, το γέμισμα ανεβαίνει, οι μπάρες «μιλάνε» μία φορά
+      tl.set(".cl-bar", { opacity: 0, scaleY: 0.2, transformOrigin: "50% 50%" }, 0);
+      tl.fromTo("#cl-bline", { attr: { "stroke-dashoffset": 110 } }, { attr: { "stroke-dashoffset": 0 }, duration: 0.6, ease: "power2.inOut" }, 3.85);
+      tl.fromTo("#cl-fillrect", { attr: { y: 110 } }, { attr: { y: 0 }, duration: 0.45, ease: "power3.out" }, 4.35);
+      tl.to(".cl-bar", { opacity: 1, duration: 0.05 }, 4.7);
+      tl.fromTo(".cl-bar", { scaleY: 0.2 }, { scaleY: 1.25, duration: 0.16, stagger: 0.06, ease: "power2.out" }, 4.72);
+      tl.to(".cl-bar", { scaleY: 1, duration: 0.25, stagger: 0.06, ease: "power2.inOut" }, 4.9);
+      // Το wordmark σβήνει-γράφεται δίπλα
+      tl.fromTo("#cl-word", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.45, ease: "power3.out" }, 4.85);
+      tl.fromTo("#cl-tag .w", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.09, ease: "power2.out" }, 5.6);
+
+      window.__timelines["close"] = tl;
+    })();
+  </script>
+</template>

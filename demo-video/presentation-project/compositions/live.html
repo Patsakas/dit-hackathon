@@ -1,0 +1,602 @@
+<template>
+  <link rel="stylesheet" href="assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="assets/app.css" />
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    #lv-plain {
+      position: absolute;
+      inset: 0;
+      background: var(--yellow);
+      z-index: 1;
+    }
+    #lv-wood {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      opacity: 0;
+    }
+    .lv-phone {
+      z-index: 10;
+    }
+    .lv-name {
+      position: absolute;
+      top: 92px;
+      width: 425px;
+      text-align: center;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 44px;
+      color: var(--ink);
+      z-index: 10;
+    }
+    #lv-line {
+      position: absolute;
+      left: 575px;
+      top: 597px;
+      width: 770px;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--accent);
+      transform-origin: 50% 50%;
+      z-index: 5;
+    }
+    .lv-title {
+      position: absolute;
+      left: 600px;
+      width: 720px;
+      top: 210px;
+      text-align: center;
+      font-size: 72px;
+      z-index: 12;
+    }
+    /* Μαρία */
+    .lv-view {
+      padding-top: 14px;
+    }
+    .lv-view .bubble {
+      font-size: 31px;
+    }
+    .lv-capl {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--accent);
+      margin: 6px 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .lv-capl i {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--red);
+      display: block;
+    }
+    .lv-cw {
+      display: inline-block;
+      white-space: pre;
+      opacity: 0;
+    }
+    .lv-ai {
+      position: absolute;
+      left: 26px;
+      right: 20px;
+      bottom: 150px;
+    }
+    .lv-ailabel {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+    .lv-ailabel svg {
+      width: 30px;
+      height: 30px;
+      fill: var(--accent);
+    }
+    .lv-ai .chip {
+      font-size: 30px;
+    }
+    .lv-compose {
+      position: absolute;
+      left: 22px;
+      right: 22px;
+      bottom: 26px;
+      min-height: 104px;
+      border: 3px solid var(--ink);
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      padding: 14px 16px 14px 22px;
+      font-size: 30px;
+      font-weight: 600;
+      background: #fff;
+    }
+    .lv-compose .ph {
+      color: #7a828c;
+      position: absolute;
+      left: 22px;
+    }
+    .lv-typed {
+      flex: 1;
+      line-height: 1.2;
+      padding-right: 12px;
+    }
+    .lv-typed span {
+      opacity: 0;
+    }
+    .lv-send {
+      width: 70px;
+      height: 70px;
+      border-radius: 18px;
+      background: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+    }
+    .lv-send svg {
+      width: 36px;
+      height: 36px;
+      fill: var(--yellow);
+    }
+    .lv-convwrap {
+      position: absolute;
+      left: 30px;
+      right: 30px;
+      top: 123px;
+      bottom: 140px;
+      overflow: hidden;
+    }
+    .lv-scrim {
+      position: absolute;
+      inset: 0;
+      background: rgba(17, 20, 24, 0.35);
+      z-index: 9;
+      opacity: 0;
+    }
+    .lv-sheet {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 430px;
+      background: #fff;
+      border-top: 3px solid var(--ink);
+      border-radius: 36px 36px 0 0;
+      padding: 28px 30px 0;
+      z-index: 10;
+      box-shadow: 0 -12px 30px rgba(17, 20, 24, 0.18);
+    }
+    .lv-sheet .place {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 46px;
+      line-height: 1.05;
+    }
+    .lv-sheet .info {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--ink-2);
+      margin-top: 6px;
+      line-height: 1.2;
+    }
+    .lv-sheet .fit {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--accent);
+      margin: 10px 0 18px;
+    }
+    .lv-book {
+      position: absolute;
+      left: 30px;
+      right: 30px;
+      bottom: 40px;
+    }
+    .lv-book .done {
+      position: absolute;
+      inset: 0;
+      border-radius: 22px;
+      background: var(--ink);
+      color: var(--yellow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 30px;
+      opacity: 0;
+    }
+    /* Δημήτρης */
+    .lv-said-label {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--ink-2);
+      margin-top: 10px;
+    }
+    .lv-said {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 40px;
+      line-height: 1.15;
+      margin-top: 8px;
+      min-height: 140px;
+      position: relative;
+    }
+    .lv-said div {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+    }
+    .lv-wavebox {
+      margin-top: 18px;
+      height: 150px;
+      border-radius: 26px;
+      background: var(--yellow);
+      border: 3px solid var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+    .lv-wavebox i,
+    .lv-tr .tw i {
+      display: block;
+      width: 10px;
+      height: 96px;
+      border-radius: 6px;
+      background: var(--ink);
+      transform: scaleY(0.12);
+    }
+    .lv-wavecap {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--ink-2);
+      margin-top: 10px;
+      text-align: center;
+    }
+    .lv-mic {
+      position: absolute;
+      left: 50%;
+      bottom: 150px;
+      width: 230px;
+      height: 230px;
+      margin-left: -115px;
+      border-radius: 50%;
+      background: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 14px var(--yellow);
+    }
+    .lv-mic svg {
+      width: 110px;
+      height: 110px;
+      fill: var(--yellow);
+    }
+    .lv-miclabel {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 60px;
+      text-align: center;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 40px;
+    }
+    .lv-miclabel div {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+    }
+    /* Το μήνυμα που ταξιδεύει ανάμεσα στα κινητά */
+    .lv-tr {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 300px;
+      height: 96px;
+      margin: -48px 0 0 -150px;
+      z-index: 20;
+      opacity: 0;
+    }
+    .lv-tr .tt,
+    .lv-tr .tw {
+      position: absolute;
+      inset: 0;
+      border-radius: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .lv-tr .tt {
+      background: var(--ink);
+      color: #fff;
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 30px;
+      padding: 0 20px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .lv-tr .tw {
+      background: var(--ink);
+      gap: 6px;
+    }
+    .lv-tr .tw i {
+      width: 8px;
+      height: 60px;
+      background: var(--yellow);
+    }
+  </style>
+
+  <div id="root" data-composition-id="live" data-width="1920" data-height="1080">
+    <div class="world g-tactile"></div>
+    <div id="lv-plain"></div>
+    <div class="world g-wood" id="lv-wood"></div>
+
+    <div class="lv-name" id="lv-nameM" style="left: 150px">Μαρία</div>
+    <div class="lv-name" id="lv-nameD" style="left: 1345px">Δημήτρης</div>
+    <div id="lv-line"></div>
+
+    <!-- ── Κινητό Μαρίας ── -->
+    <div class="phone lv-phone" id="lv-phM" style="left: 150px; top: 160px">
+      <div class="screen">
+        <div class="notch"></div>
+        <div class="status" data-layout-ignore><span>09:15</span><div class="batt"></div></div>
+        <div class="view lv-view">
+          <div class="appbar">Ζωντανή συζήτηση<small>με τον Δημήτρη</small></div>
+          <div class="lv-convwrap" data-layout-allow-overlap><div id="lv-mconvo">
+            <div class="bubble out" id="lv-m-b1" style="opacity: 0">Γεια σου Δημήτρη! Χαίρομαι που γνωριζόμαστε.</div>
+            <div id="lv-m-c1" style="opacity: 0">
+              <div class="lv-capl"><i></i>Ο Δημήτρης μιλάει</div>
+              <div class="bubble in"><span class="lv-cw">Κι </span><span class="lv-cw">εγώ! </span><span class="lv-cw">Θες </span><span class="lv-cw">να </span><span class="lv-cw">πάμε </span><span class="lv-cw">για </span><span class="lv-cw">καφέ </span><span class="lv-cw">το </span><span class="lv-cw">Σάββατο;</span></div>
+            </div>
+            <div class="bubble out" id="lv-m-b2" style="opacity: 0">Ναι, γιατί όχι!</div>
+            <div id="lv-m-c2" style="opacity: 0">
+              <div class="lv-capl"><i></i>Ο Δημήτρης μιλάει</div>
+              <div class="bubble in"><span class="lv-cw">Τέλεια! </span><span class="lv-cw">Ξέρω </span><span class="lv-cw">ένα </span><span class="lv-cw">ήσυχο </span><span class="lv-cw">καφέ </span><span class="lv-cw">στα </span><span class="lv-cw">Σεπόλια.</span></div>
+            </div>
+          </div></div>
+          <div class="lv-ai" id="lv-ai" style="opacity: 0">
+            <div class="lv-ailabel"><svg viewBox="0 0 24 24"><path d="M12 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" /></svg>Προτάσεις AI</div>
+            <div class="chip" id="lv-chip1">Ναι, γιατί όχι!</div><div class="chip">Πού θες να πάμε;</div><div class="chip">Σάββατο δεν μπορώ</div>
+          </div>
+          <div class="lv-compose" data-layout-allow-overlap>
+            <span class="ph" id="lv-ph">Γράψε…</span>
+            <div class="lv-typed" id="lv-typed1"><span>Γεια </span><span>σου </span><span>Δημήτρη! </span><span>Χαίρομαι </span><span>που </span><span>γνωριζόμαστε.</span></div>
+            <div class="lv-typed" id="lv-typed2" style="position: absolute; left: 22px; right: 100px"><span>Ναι, γιατί όχι!</span></div>
+            <div class="lv-send" id="lv-send"><svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z" /></svg></div>
+          </div>
+        </div>
+        <div class="lv-scrim" id="lv-scrim"></div>
+        <div class="lv-sheet" id="lv-sheet" data-layout-allow-occlusion data-layout-allow-overflow>
+          <div class="lv-ailabel"><svg viewBox="0 0 24 24"><path d="M12 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" /></svg>Πρόταση UNIFY</div>
+          <div class="place">Καφέ «Ράμπα»</div>
+          <div class="info">Σεπόλια · Ήσυχος χώρος · Χωρίς σκαλοπάτια</div>
+          <div class="fit">Ταιριάζει και στους δύο</div>
+          <div class="lv-book" id="lv-book" data-layout-allow-overlap>
+            <div class="btn" style="background: var(--yellow); color: var(--ink); border: 3px solid var(--ink)">Κλείσε ραντεβού</div>
+            <div class="done" id="lv-booked">Κλείστηκε · Σάββατο 11:00</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Κινητό Δημήτρη ── -->
+    <div class="phone lv-phone" id="lv-phD" style="left: 1345px; top: 160px">
+      <div class="screen">
+        <div class="notch"></div>
+        <div class="status" data-layout-ignore><span>09:15</span><div class="batt"></div></div>
+        <div class="view lv-view">
+          <div class="appbar">Ζωντανή συζήτηση<small>με τη Μαρία</small></div>
+          <div class="lv-said-label">Η Μαρία λέει:</div>
+          <div class="lv-said">
+            <div id="lv-d-s1" style="opacity: 0">Γεια σου Δημήτρη! Χαίρομαι που γνωριζόμαστε.</div>
+            <div id="lv-d-s2" style="opacity: 0">Ναι, γιατί όχι!</div>
+          </div>
+          <div class="lv-wavebox" id="lv-dwave">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <div class="lv-wavecap">Με τη φωνή της Μαρίας</div>
+          <div class="lv-mic" id="lv-mic"><svg viewBox="0 0 24 24"><path d="M12 14c1.7 0 3-1.3 3-3V5c0-1.7-1.3-3-3-3S9 3.3 9 5v6c0 1.7 1.3 3 3 3zm5.3-3c0 3-2.5 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.4 2.7 6.2 6 6.7V21h2v-3.3c3.3-.5 6-3.3 6-6.7h-1.7z" /></svg></div>
+          <div class="lv-miclabel"><div id="lv-ml1">Κράτα και μίλα</div><div id="lv-ml2" style="opacity: 0; color: var(--accent)">Σε ακούω…</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lv-tr" id="lv-tr1">
+      <div class="tt">Γεια σου Δημήτρη!</div>
+      <div class="tw"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="lv-tr" id="lv-tr2">
+      <div class="tt">Κι εγώ!</div>
+      <div class="tw"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="lv-tr" id="lv-tr3">
+      <div class="tt">Ναι, γιατί όχι!</div>
+      <div class="tw"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="lv-tr" id="lv-tr4">
+      <div class="tt">Τέλεια!</div>
+      <div class="tw"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+
+    <div class="finger" id="lv-fM" style="left: 0; top: 0; opacity: 0" data-layout-allow-overflow data-layout-ignore></div>
+    <div class="finger" id="lv-fD" style="left: 0; top: 0; opacity: 0" data-layout-allow-overflow data-layout-ignore></div>
+
+    <!-- Τίτλοι στη μεσαία στήλη -->
+    <div class="title lv-title" id="lv-t1"><span class="w">Εκείνη </span><span class="w">γράφει.</span><br /><span class="w">Εκείνος </span><span class="w accent">ακούει.</span></div>
+    <div class="title lv-title" id="lv-t2"><span class="w">Εκείνος </span><span class="w">μιλάει.</span><br /><span class="w">Εκείνη </span><span class="w accent">διαβάζει.</span></div>
+    <div class="title lv-title" id="lv-t3"><span class="w">Το </span><span class="w">AI </span><span class="w">προτείνει.</span><br /><span class="w">Εκείνη </span><span class="w accent">επιλέγει.</span></div>
+    <div class="title lv-title" id="lv-t4"><span class="w">Μια </span><span class="w">κανονική </span><br /><span class="w">συζήτηση.</span></div>
+  </div>
+
+  <script>
+    (function () {
+      // ── Χρόνοι φωνών (δευτ. από την αρχή της σκηνής) — ενημερώνονται από τα πραγματικά αρχεία ──
+      const T = {
+        m1: 4.9, m1d: 3.2,
+        d1: 9.3, d1d: 3.4, d1w: [0, 0.32, 0.86, 1.18, 1.36, 1.78, 2.06, 2.5, 2.7],
+        m2: 16.7, m2d: 1.3,
+        d2: 18.9, d2d: 2.8, d2w: [0, 0.78, 1.18, 1.42, 1.9, 2.24, 2.44],
+      };
+      const S = 0.85; // κλίμακα κινητών
+      const M = { x: 150, y: 160 }, D = { x: 1345, y: 160 };
+      const pm = (x, y) => ({ x: M.x + S * x, y: M.y + S * y });
+      const pd = (x, y) => ({ x: D.x + S * x, y: D.y + S * y });
+
+      const tl = gsap.timeline({ paused: true });
+      const wordsIn = (sel, at) =>
+        tl.fromTo(sel + " .w", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.067, ease: "power2.out" }, at);
+      const lineIn = (sel, at) => {
+        const ws = document.querySelectorAll(sel);
+        tl.fromTo(ws, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.067, ease: "power2.out" }, at);
+      };
+      const out = (sel, at) => tl.to(sel, { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power3.in" }, at);
+      const tap = (f, p, at) => {
+        tl.to(f, { x: p.x, y: p.y, duration: 0.38, ease: "expo.out" }, at - 0.4);
+        tl.to(f, { scale: 0.82, duration: 0.07, ease: "power2.in" }, at);
+        tl.to(f, { scale: 1, duration: 0.13, ease: "power2.out" }, at + 0.08);
+      };
+      // Ένα ρολόι για όλα τα κύματα: ύψη = συνάρτηση του χρόνου της σκηνής (ντετερμινιστικά)
+      const dBars = Array.from(document.querySelectorAll("#lv-dwave i"));
+      const tBars = Array.from(document.querySelectorAll(".lv-tr .tw i"));
+      const speaking = (t) => {
+        for (const [a, d] of [[T.m1, T.m1d], [T.m2, T.m2d]]) if (t >= a && t <= a + d) return Math.sin((Math.PI * (t - a)) / d);
+        return 0;
+      };
+      const barH = (t, i, seed) => 0.5 + 0.5 * Math.sin(t * (9 + (i % 5)) + i * 1.7 + seed) * Math.sin(t * 3.1 + i * 0.6);
+      const clock = { t: 0 };
+      tl.fromTo(clock, { t: 0 }, {
+        t: 27.6, duration: 27.6, ease: "none",
+        onUpdate() {
+          const t = clock.t, env = speaking(t);
+          dBars.forEach((b, i) => { b.style.transform = "scaleY(" + (0.12 + env * (0.25 + 0.7 * Math.abs(barH(t, i, 0.3)))).toFixed(3) + ")"; });
+          tBars.forEach((b, i) => { b.style.transform = "scaleY(" + (0.3 + 0.65 * Math.abs(barH(t, i, 1.1))).toFixed(3) + ")"; });
+        },
+      }, 0);
+      // Το μήνυμα ταξιδεύει: κείμενο → κύμα (προς Δημήτρη) ή κύμα → κείμενο (προς Μαρία)
+      const travel = (i, dir, at) => {
+        const el = "#lv-tr" + i, from = dir > 0 ? 690 : 1230, to = dir > 0 ? 1230 : 690;
+        const first = el + (dir > 0 ? " .tt" : " .tw"), second = el + (dir > 0 ? " .tw" : " .tt");
+        tl.fromTo(el, { x: from, y: 600, opacity: 0, scale: 0.7 }, { opacity: 1, duration: 0.08 }, at);
+        tl.to(el, { x: to, scale: 1, duration: 0.75, ease: "power2.inOut" }, at);
+        tl.fromTo(first, { opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(10px)", duration: 0.25, ease: "power2.in" }, at + 0.25);
+        tl.fromTo(second, { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.25, ease: "power2.out" }, at + 0.38);
+        tl.to(el, { opacity: 0, scale: 0.6, duration: 0.18, ease: "power3.in" }, at + 0.75);
+      };
+
+      gsap.set(["#lv-t2 .w", "#lv-t3 .w", "#lv-t4 .w"], { opacity: 0 });
+      tl.set(["#lv-phM", "#lv-phD"], { scale: S, transformOrigin: "0 0" }, 0);
+      tl.set("#lv-fM", { x: 120, y: 1200 }, 0);
+      tl.set("#lv-sheet", { y: 450 }, 0);
+      gsap.set("#lv-typed2 span", { opacity: 0 });
+
+      // Είσοδος: το επίπεδο κίτρινο αποκαλύπτει τις κουκκίδες, τα κινητά μπαίνουν από τα πλάγια
+      tl.fromTo("#lv-plain", { opacity: 1 }, { opacity: 0, duration: 0.5, ease: "power2.out" }, 0.05);
+      tl.fromTo("#lv-phM", { x: -700 }, { x: 0, duration: 0.7, ease: "expo.out" }, 0.05);
+      tl.fromTo("#lv-phD", { x: 700 }, { x: 0, duration: 0.7, ease: "expo.out" }, 0.12);
+      tl.fromTo(["#lv-nameM", "#lv-nameD"], { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, stagger: 0.08 }, 0.55);
+      tl.fromTo("#lv-line", { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: "power2.inOut" }, 0.7);
+
+      // ── B1: εκείνη γράφει, εκείνος ακούει ──
+      lineIn("#lv-t1 .w:nth-child(1), #lv-t1 .w:nth-child(2)", 1.0);
+      tl.set("#lv-ph", { opacity: 0 }, 1.4);
+      tl.to("#lv-typed1 span", { opacity: 1, duration: 0.01, stagger: 0.42 }, 1.45);
+      tap("#lv-fM", pm(415, 958), 4.05);
+      tl.set("#lv-fM", { opacity: 1 }, 3.55);
+      tl.set("#lv-typed1 span", { opacity: 0 }, 4.15);
+      tl.set("#lv-ph", { opacity: 1 }, 4.15);
+      tl.fromTo("#lv-m-b1", { opacity: 0, scale: 0.75, transformOrigin: "100% 100%" }, { opacity: 1, scale: 1, duration: 0.12, ease: "power2.out" }, 4.15);
+      tl.to("#lv-fM", { x: 120, y: 1200, duration: 0.35, ease: "power3.in" }, 4.4);
+      travel(1, 1, 4.15);
+      tl.fromTo("#lv-d-s1", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22 }, T.m1 - 0.05);
+      lineIn("#lv-t1 .w:nth-child(4), #lv-t1 .w:nth-child(5)", T.m1 + 0.1);
+      out("#lv-t1", T.m1 + T.m1d + 0.5);
+
+      // ── B2: εκείνος μιλάει, εκείνη διαβάζει ──
+      const d1End = T.d1 + T.d1d;
+      lineIn("#lv-t2 .w:nth-child(1), #lv-t2 .w:nth-child(2)", T.d1 - 0.5);
+      tl.fromTo("#lv-fD", { x: 1800, y: 1200, opacity: 1, scale: 1 }, { x: pd(250, 762).x, y: pd(250, 762).y, opacity: 1, duration: 0.4, ease: "expo.out" }, T.d1 - 0.55);
+      tl.to("#lv-fD", { scale: 0.85, duration: 0.08 }, T.d1 - 0.15);
+      tl.to("#lv-mic", { scale: 0.94, backgroundColor: "#0b4da2", duration: 0.12 }, T.d1 - 0.15);
+      tl.to("#lv-ml1", { opacity: 0, duration: 0.1 }, T.d1 - 0.15);
+      tl.to("#lv-ml2", { opacity: 1, duration: 0.1 }, T.d1 - 0.1);
+      travel(2, -1, T.d1 + 0.05);
+      tl.fromTo("#lv-m-c1", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.25, ease: "expo.out" }, T.d1 + 0.6);
+      const c1 = document.querySelectorAll("#lv-m-c1 .lv-cw");
+      T.d1w.forEach((w, i) => tl.fromTo(c1[i], { opacity: 0 }, { opacity: 1, duration: 0.08 }, Math.max(T.d1 + 0.62, T.d1 + w + 0.1)));
+      lineIn("#lv-t2 .w:nth-child(4), #lv-t2 .w:nth-child(5)", T.d1 + 0.9);
+      tl.to("#lv-mic", { scale: 1, backgroundColor: "#111418", duration: 0.15 }, d1End + 0.1);
+      tl.to("#lv-ml2", { opacity: 0, duration: 0.1 }, d1End + 0.1);
+      tl.to("#lv-ml1", { opacity: 1, duration: 0.1 }, d1End + 0.15);
+      tl.to("#lv-fD", { x: 1850, y: 1200, duration: 0.35, ease: "power3.in" }, d1End + 0.15);
+      out("#lv-t2", d1End + 0.6);
+
+      // ── B3: προτάσεις AI → η Μαρία επιλέγει ──
+      const aiAt = d1End + 0.7;
+      tl.fromTo("#lv-ai", { opacity: 0 }, { opacity: 1, duration: 0.15 }, aiAt);
+      tl.fromTo("#lv-ai .chip", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.35, stagger: 0.09, ease: "back.out(1.6)" }, aiAt + 0.05);
+      wordsIn("#lv-t3", aiAt + 0.2);
+      tl.fromTo("#lv-fM", { x: 120, y: 1200, scale: 1 }, { x: 120, y: 1200, opacity: 1, duration: 0.01, immediateRender: false }, aiAt + 0.4);
+      tap("#lv-fM", pm(160, 742), T.m2 - 1.55);
+      tl.to("#lv-chip1", { backgroundColor: "#ffd21f", duration: 0.1 }, T.m2 - 1.5);
+      tl.set("#lv-ph", { opacity: 0 }, T.m2 - 1.45);
+      tl.set("#lv-typed2 span", { opacity: 1 }, T.m2 - 1.45);
+      tap("#lv-fM", pm(415, 958), T.m2 - 0.75);
+      tl.set("#lv-typed2 span", { opacity: 0 }, T.m2 - 0.66);
+      tl.set("#lv-ph", { opacity: 1 }, T.m2 - 0.66);
+      tl.to("#lv-ai", { opacity: 0, duration: 0.1 }, T.m2 - 0.78);
+      tl.fromTo("#lv-m-b2", { opacity: 0, scale: 0.75, transformOrigin: "100% 100%" }, { opacity: 1, scale: 1, duration: 0.12, ease: "power2.out" }, T.m2 - 0.66);
+      tl.to("#lv-fM", { x: 120, y: 1200, duration: 0.35, ease: "power3.in" }, T.m2 - 0.4);
+      travel(3, 1, T.m2 - 0.66);
+      tl.to("#lv-d-s1", { opacity: 0, filter: "blur(8px)", duration: 0.15 }, T.m2 - 0.15);
+      tl.fromTo("#lv-d-s2", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22 }, T.m2 - 0.05);
+      out("#lv-t3", T.m2 + T.m2d + 0.2);
+
+      // ── B4: ο Δημήτρης απαντά ξανά → «Μια κανονική συζήτηση» ──
+      const d2End = T.d2 + T.d2d;
+      tl.fromTo("#lv-fD", { x: 1850, y: 1200, scale: 1 }, { x: pd(250, 762).x, y: pd(250, 762).y, opacity: 1, duration: 0.4, ease: "expo.out", immediateRender: false }, T.d2 - 0.55);
+      tl.to("#lv-fD", { scale: 0.85, duration: 0.08 }, T.d2 - 0.15);
+      tl.to("#lv-mic", { scale: 0.94, backgroundColor: "#0b4da2", duration: 0.12 }, T.d2 - 0.15);
+      tl.to("#lv-ml1", { opacity: 0, duration: 0.1 }, T.d2 - 0.15);
+      tl.to("#lv-ml2", { opacity: 1, duration: 0.1 }, T.d2 - 0.1);
+      travel(4, -1, T.d2 + 0.05);
+      tl.to("#lv-mconvo", { y: -84, duration: 0.35, ease: "power2.inOut" }, T.d2 + 0.45);
+      tl.fromTo("#lv-m-c2", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.25, ease: "expo.out" }, T.d2 + 0.6);
+      const c2 = document.querySelectorAll("#lv-m-c2 .lv-cw");
+      T.d2w.forEach((w, i) => tl.fromTo(c2[i], { opacity: 0 }, { opacity: 1, duration: 0.08 }, Math.max(T.d2 + 0.62, T.d2 + w + 0.1)));
+      tl.to("#lv-mic", { scale: 1, backgroundColor: "#111418", duration: 0.15 }, d2End + 0.1);
+      tl.to("#lv-ml2", { opacity: 0, duration: 0.1 }, d2End + 0.1);
+      tl.to("#lv-ml1", { opacity: 1, duration: 0.1 }, d2End + 0.15);
+      tl.to("#lv-fD", { x: 1850, y: 1200, duration: 0.35, ease: "power3.in" }, d2End + 0.15);
+      wordsIn("#lv-t4", d2End + 0.4);
+
+      // Το UNIFY προτείνει μέρος που ταιριάζει και στους δύο → η Μαρία κλείνει ραντεβού
+      const bookAt = d2End + 1.5;
+      tl.fromTo("#lv-scrim", { opacity: 0 }, { opacity: 1, duration: 0.25 }, bookAt);
+      tl.fromTo("#lv-sheet", { y: 450 }, { y: 0, duration: 0.45, ease: "expo.out" }, bookAt);
+      tap("#lv-fM", pm(250, 939), bookAt + 1.5);
+      tl.to("#lv-book", { scale: 0.96, duration: 0.07 }, bookAt + 1.5);
+      tl.to("#lv-book", { scale: 1, duration: 0.13 }, bookAt + 1.58);
+      tl.to("#lv-booked", { opacity: 1, duration: 0.15 }, bookAt + 1.6);
+      tl.to("#lv-fM", { x: 120, y: 1200, duration: 0.35, ease: "power3.in" }, bookAt + 1.85);
+
+      // ── Colour flood: το κίτρινο γίνεται τραπέζι, τα κινητά μένουν ──
+      out("#lv-t4", 26.75);
+      tl.to(["#lv-nameM", "#lv-nameD", "#lv-line"], { opacity: 0, duration: 0.2 }, 26.8);
+      tl.fromTo("#lv-wood", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.inOut" }, 27.15);
+
+      window.__timelines["live"] = tl;
+    })();
+  </script>
+</template>

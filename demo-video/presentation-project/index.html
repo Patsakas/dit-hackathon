@@ -1,0 +1,76 @@
+<!doctype html>
+<html
+  lang="el"
+  data-composition-variables='[
+    {"id":"color-ink","type":"color","label":"Μελάνι","default":"#111418"},
+    {"id":"color-accent","type":"color","label":"Accent (μπλε προσβασιμότητας)","default":"#0b4da2"},
+    {"id":"color-yellow","type":"color","label":"Κίτρινο UNIFY","default":"#ffd21f"},
+    {"id":"font-display","type":"string","label":"Γραμματοσειρά τίτλων","default":"Fira Sans"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="assets/fonts/fonts.css" />
+    <link rel="stylesheet" href="assets/app.css" />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #c8ccd1;
+      }
+      #root {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        font-family: var(--font-display);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="88"
+      data-width="1920"
+      data-height="1080"
+    >
+      <div id="hook" data-composition-id="hook" data-composition-src="compositions/hook.html"
+        data-start="0" data-duration="12.6" data-track-index="1" data-track-kind="graphics"
+        data-width="1920" data-height="1080"></div>
+      <div id="reveal" data-composition-id="reveal" data-composition-src="compositions/reveal.html"
+        data-start="12.6" data-duration="6.4" data-track-index="1" data-track-kind="graphics"
+        data-width="1920" data-height="1080"></div>
+      <div id="adapt" data-composition-id="adapt" data-composition-src="compositions/adapt.html"
+        data-start="19" data-duration="11" data-track-index="1" data-track-kind="graphics"
+        data-width="1920" data-height="1080"></div>
+      <div id="discover" data-composition-id="discover" data-composition-src="compositions/discover.html"
+        data-start="30" data-duration="9.4" data-track-index="1" data-track-kind="graphics"
+        data-width="1920" data-height="1080"></div>
+      <div id="live" data-composition-id="live" data-composition-src="compositions/live.html"
+        data-start="39.4" data-duration="27.6" data-track-index="1" data-track-kind="graphics"
+        data-width="1920" data-height="1080"></div>
+      <div id="meetup" data-composition-id="meetup" data-composition-src="compositions/meetup.html"
+        data-start="67" data-duration="11" data-track-index="1" data-track-kind="graphics"
+        data-width="1920" data-height="1080"></div>
+      <div id="close" data-composition-id="close" data-composition-src="compositions/close.html"
+        data-start="78" data-duration="10" data-track-index="1" data-track-kind="graphics"
+        data-width="1920" data-height="1080"></div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

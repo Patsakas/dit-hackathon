@@ -13,3 +13,6 @@
 
 `project/` είναι το project HyperFrames (σκηνές, εγγραφή, φωνές, `SPEC.md`, `REVIEW.md`) και `project/recording/` τα scripts της εγγραφής.
 Αυτό το branch δεν αλλάζει τίποτα στην εφαρμογή: μόνο ο φάκελος `demo-video/`.
+
+`presentation-project/` είναι το παλαιότερο βίντεο παρουσίασης (HyperFrames, 88″, οθόνες concept, 27/11/2026).
+Δεν έχει γίνει render ακόμα. Οι οθόνες του είναι στο παλιό ύφος, όχι στο Apple.

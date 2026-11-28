@@ -1,0 +1,374 @@
+/* UNIFY — κοινό stylesheet για όλες τις σκηνές (κόσμοι, κινητό, UI εφαρμογής, τίτλοι) */
+:root {
+  --ink: #111418;
+  --ink-2: #4a4f57;
+  --accent: #0b4da2;
+  --yellow: #ffd21f;
+  --pavement: #c8ccd1;
+  --stone: #eeebe4;
+  --wood: #8a5a3b;
+  --white: #ffffff;
+  --soft: #f1efea;
+  --line: #d5d2ca;
+  --red: #c62828;
+  --green: #1e8e3e;
+  --font-display: "Fira Sans", sans-serif;
+  --font-ui: "Inter UI", sans-serif;
+}
+
+/* ── Κόσμοι ───────────────────────────────────────── */
+.world {
+  position: absolute;
+  inset: 0;
+}
+.g-pavement {
+  background-color: var(--pavement);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.g-stone {
+  background-color: var(--stone);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.05 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+/* Κίτρινο απτικής όδευσης με ανάγλυφες κουκκίδες */
+.g-tactile {
+  background-color: var(--yellow);
+  background-image:
+    radial-gradient(circle at 50% 50%, #f7c900 0 9px, transparent 10px),
+    radial-gradient(circle at 50% 50%, rgba(176, 140, 0, 0.45) 0 9px, transparent 10.5px);
+  background-size: 64px 64px, 64px 64px;
+  background-position: 0 0, 0 3px;
+}
+/* Ξύλο καρυδιάς σε κάτοψη */
+.g-wood {
+  background-color: var(--wood);
+  background-image:
+    repeating-linear-gradient(91deg, rgba(255, 255, 255, 0.05) 0 3px, transparent 3px 11px),
+    repeating-linear-gradient(89deg, rgba(0, 0, 0, 0.07) 0 2px, transparent 2px 17px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.05) 0 40px, rgba(255, 255, 255, 0.04) 40px 95px);
+}
+
+/* ── Τίτλοι ───────────────────────────────────────── */
+.title {
+  position: absolute;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 88px;
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.title .w {
+  display: inline-block;
+  white-space: pre;
+}
+.subtitle {
+  position: absolute;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 44px;
+  line-height: 1.15;
+  color: var(--ink-2);
+}
+.accent {
+  color: var(--accent);
+}
+
+/* ── Κινητό ───────────────────────────────────────── */
+.phone {
+  position: absolute;
+  width: 500px;
+  height: 1040px;
+  border-radius: 72px;
+  background: #15171b;
+  padding: 15px;
+  box-shadow:
+    0 40px 80px rgba(17, 20, 24, 0.28),
+    0 8px 18px rgba(17, 20, 24, 0.22),
+    inset 0 0 0 2px #2a2d33;
+}
+.screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 58px;
+  background: var(--white);
+  overflow: hidden;
+  font-family: var(--font-ui);
+  color: var(--ink);
+}
+.status {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 70px;
+  padding: 0 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 26px;
+  font-weight: 700;
+  z-index: 5;
+}
+.notch {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  width: 120px;
+  height: 36px;
+  margin-left: -60px;
+  border-radius: 20px;
+  background: #15171b;
+}
+.batt {
+  width: 44px;
+  height: 22px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  position: relative;
+}
+.batt::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  bottom: 3px;
+  width: 70%;
+  background: var(--ink);
+  border-radius: 2px;
+}
+.view {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 70px;
+  bottom: 0;
+  padding: 18px 30px 30px;
+}
+.appbar {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 38px;
+  line-height: 1.1;
+  margin: 8px 0 22px;
+}
+.appbar small {
+  display: block;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 28px;
+  color: var(--ink-2);
+  margin-top: 6px;
+}
+
+/* ── UI στοιχεία ───────────────────────────────────── */
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  height: 92px;
+  border-radius: 22px;
+  background: var(--ink);
+  color: var(--yellow);
+  font-weight: 800;
+  font-size: 30px;
+}
+.btn svg {
+  width: 36px;
+  height: 36px;
+}
+.opt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 104px;
+  padding: 0 26px;
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  font-size: 32px;
+  font-weight: 700;
+  margin-bottom: 18px;
+  background: var(--white);
+}
+.opt .radio {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 4px solid var(--ink);
+  flex: none;
+  position: relative;
+}
+.opt .radio i {
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.opt.sel {
+  background: var(--yellow);
+}
+.focusring {
+  position: absolute;
+  border: 6px solid var(--accent);
+  border-radius: 28px;
+  pointer-events: none;
+}
+.card {
+  border: 3px solid var(--line);
+  border-radius: 24px;
+  padding: 22px 24px;
+  margin-bottom: 16px;
+  background: var(--white);
+}
+.card .name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 36px;
+}
+.card .meta {
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--ink-2);
+  margin-top: 4px;
+}
+.card .how {
+  font-size: 28px;
+  font-weight: 700;
+  margin-top: 12px;
+  line-height: 1.25;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--accent);
+  margin-top: 10px;
+}
+.badge svg {
+  width: 28px;
+  height: 28px;
+}
+.bubble {
+  max-width: 88%;
+  padding: 20px 24px;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.25;
+  border-radius: 30px;
+  margin-bottom: 16px;
+}
+.bubble.out {
+  background: var(--ink);
+  color: var(--white);
+  border-bottom-right-radius: 8px;
+  margin-left: auto;
+}
+.bubble.in {
+  background: var(--soft);
+  color: var(--ink);
+  border-bottom-left-radius: 8px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 16px 22px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  font-size: 28px;
+  font-weight: 800;
+  background: var(--white);
+  margin: 0 10px 12px 0;
+}
+.label {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--ink-2);
+  letter-spacing: 0.02em;
+}
+.inputbar {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 28px;
+  height: 96px;
+  border: 3px solid var(--ink);
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  padding: 0 18px 0 24px;
+  font-size: 30px;
+  font-weight: 600;
+  background: var(--white);
+}
+.inputbar .send {
+  margin-left: auto;
+  width: 66px;
+  height: 66px;
+  border-radius: 18px;
+  background: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.inputbar .send svg {
+  width: 34px;
+  height: 34px;
+}
+.caret {
+  display: inline-block;
+  width: 3px;
+  height: 36px;
+  background: var(--ink);
+  margin-left: 2px;
+  vertical-align: middle;
+}
+
+/* Ηχητικό κύμα */
+.wave {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 120px;
+}
+.wave i {
+  display: block;
+  width: 10px;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--ink);
+  transform-origin: 50% 50%;
+}
+
+/* Δάχτυλο (ένδειξη αφής) */
+.finger {
+  position: absolute;
+  width: 76px;
+  height: 76px;
+  margin: -38px 0 0 -38px;
+  border-radius: 50%;
+  background: rgba(17, 20, 24, 0.3);
+  border: 4px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 6px 16px rgba(17, 20, 24, 0.25);
+  z-index: 50;
+}
+
+/* Ετικέτα προσώπου πάνω από κινητό */
+.who {
+  position: absolute;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 40px;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.who span {
+  font-weight: 700;
+  font-size: 32px;
+  color: var(--ink-2);
+}
