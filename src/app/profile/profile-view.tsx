@@ -15,7 +15,7 @@ import { useAnnounce } from "@/components/ui/announcer";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Switch, TextArea, TextField } from "@/components/ui/fields";
-import { ChevronIcon, HelpIcon, MicIcon, SettingsIcon, ShieldIcon } from "@/components/ui/icons";
+import { ChevronIcon, HelpIcon, LockIcon, MicIcon, SettingsIcon, ShieldIcon } from "@/components/ui/icons";
 import { ErrorNote, InfoNote } from "@/components/ui/notice";
 import { PageTitle, SectionTitle } from "@/components/ui/page-title";
 import { useAccessibility } from "@/features/accessibility/provider";
@@ -113,6 +113,11 @@ export function ProfileView() {
           <LinkRow href="/voice" icon={<MicIcon className="size-5" />}>
             Η φωνή μου
           </LinkRow>
+          {user.age >= 18 ? (
+            <LinkRow href="/profile/boundaries" icon={<LockIcon className="size-5" />}>
+              Τα όριά μου (18+, μόνο αν το επιλέξεις)
+            </LinkRow>
+          ) : null}
         </ul>
       </nav>
 
