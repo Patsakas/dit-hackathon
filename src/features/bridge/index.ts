@@ -17,3 +17,5 @@ export { prewarmSpeech } from "./cloud";
 export { describeSpeechError, speechErrorCode } from "./speech-errors";
 /** Φύλακας: προειδοποίηση για πιθανή απάτη, μόνο στη συσκευή του παραλήπτη. */
 export { checkMessage, type GuardWarning } from "./guard";
+/** Νοηματική (contract §3.7): νοήματα → πρόταση με AI, με fallback. */
+export { signToSentence } from "./cloud";

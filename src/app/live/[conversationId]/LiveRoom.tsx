@@ -25,6 +25,7 @@ import { data } from "@/features/data";
 import type { ListenHandle } from "@/lib/contracts";
 import type { AccessibilityProfile, LiveEvent, LiveRoom as Room, Message, PublicProfile } from "@/lib/types";
 import { playCue } from "../_components/cue";
+import { SignPanel } from "./SignPanel";
 import { button, focusRing } from "../_components/ui";
 
 type Phase = "lobby" | "live" | "ended";
@@ -33,8 +34,8 @@ interface Entry {
   id: string;
   senderId: string;
   text: string;
-  /** Πώς ειπώθηκε: φωνή (μεταγραφή, έξοδος AI) ή γραπτό. */
-  via: "voice" | "text";
+  /** Πώς ειπώθηκε: φωνή (μεταγραφή), γραπτό, ή νοηματική (πρόταση που ενέκρινε ο χρήστης). */
+  via: "voice" | "text" | "sign";
   at: number;
   /** Εύκολη Ανάγνωση (μόνο αν το ζητά το ΔΙΚΟ μου profile). */
   simplified?: string;
@@ -85,6 +86,8 @@ export function LiveRoom({
   const [colocated, setColocated] = useState(false);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [partials, setPartials] = useState<Record<string, string>>({});
+  /** Ποιοι κάνουν τώρα νοήματα (όχι ομιλία), για την ετικέτα του ζωντανού υπότιτλου. */
+  const [signingIds, setSigningIds] = useState<Record<string, true>>({});
   const [typingIds, setTypingIds] = useState<string[]>([]);
   const [presence, setPresence] = useState<Record<string, "joined" | "left">>({});
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
@@ -320,12 +323,17 @@ export function LiveRoom({
 
       switch (event.type) {
         case "caption": {
+          const signed = event.via === "sign";
+          setSigningIds((current) => (signed ? { ...current, [event.senderId]: true } : without(current, event.senderId)));
           if (!event.final) {
-            setPartials((current) => ({ ...current, [event.senderId]: event.text }));
+            // Νοηματική: τα νοήματα σε εξέλιξη («ΕΓΩ · ΘΕΛΩ»), μόνο οπτικά (L18). Κενό = τα έσβησε.
+            setPartials((current) =>
+              event.text ? { ...current, [event.senderId]: event.text } : without(current, event.senderId),
+            );
             return;
           }
           setPartials((current) => without(current, event.senderId));
-          deliver(event.senderId, event.text, "voice", plan, name);
+          deliver(event.senderId, event.text, signed ? "sign" : "voice", plan, name);
           return;
         }
         case "typed":
@@ -417,7 +425,7 @@ export function LiveRoom({
     for (const entry of pending) {
       try {
         // Ό,τι ειπώθηκε φωνητικά αποθηκεύεται ως "voice": ο παραλήπτης βλέπει «Μεταγραφή φωνής».
-        await data.sendMessage({ conversationId, kind: entry.via, text: entry.text });
+        await data.sendMessage({ conversationId, kind: entry.via === "sign" ? "text" : entry.via, text: entry.text });
         saved++;
         setSavedIds((current) => ({ ...current, [entry.id]: true }));
       } catch {
@@ -498,7 +506,7 @@ export function LiveRoom({
       conversationId,
       senderId: e.senderId,
       createdAt: new Date(e.at).toISOString(),
-      kind: e.via,
+      kind: e.via === "sign" ? "text" : e.via,
       text: e.text,
     }));
     bridge.suggestReplies(history, me.id).then(
@@ -542,6 +550,18 @@ export function LiveRoom({
     setSuggestions([]);
     setSentStatus(`Στάλθηκε: ${text}`);
     typingSentAtRef.current = 0;
+  };
+
+  // ── Αποστολή νοηματικής (contract §3.7) ──
+
+  const sendSignPartial = (gloss: string[]) =>
+    sendEvent({ type: "caption", senderId: me.id, text: gloss.join(" · "), final: false, at: Date.now(), via: "sign", gloss });
+
+  const sendSignFinal = (text: string, gloss: string[]) => {
+    sendEvent({ type: "caption", senderId: me.id, text, final: true, at: Date.now(), via: "sign", gloss });
+    addEntry({ senderId: me.id, text, via: "sign", at: Date.now() });
+    setSuggestions([]);
+    setSentStatus(`Στάλθηκε: ${text}`);
   };
 
   // ── Απόδοση ──
@@ -692,7 +712,9 @@ export function LiveRoom({
               {liveCaptions.length > 0 ? (
                 liveCaptions.map(([senderId, text]) => (
                   <p key={senderId} className="text-3xl font-semibold leading-snug">
-                    <span className="text-xl font-normal">{nameOf(senderId)} (μιλάει τώρα): </span>
+                    <span className="text-xl font-normal">
+                      {nameOf(senderId)} ({signingIds[senderId] ? "κάνει νοήματα" : "μιλάει τώρα"}):{" "}
+                    </span>
                     {text}…
                   </p>
                 ))
@@ -745,6 +767,13 @@ export function LiveRoom({
               >
                 {speaksFirst ? textPanel : micPanel}
               </AlternativeInput>
+
+              <SignPanel
+                large={large}
+                previous={otherLastFinal?.text}
+                onPartial={sendSignPartial}
+                onSend={sendSignFinal}
+              />
 
               <section aria-labelledby="controls-title" className="flex flex-col gap-4">
                 <h2 id="controls-title" className="text-xl font-bold">
@@ -872,6 +901,7 @@ function TranscriptEntry({
         <span>{formatTime(entry.at)}</span>
         {/* Contract Ι5: ό,τι έφτιαξε το AI φαίνεται ως τέτοιο. */}
         {entry.via === "voice" && <span>· Μεταγραφή φωνής</span>}
+        {entry.via === "sign" && <span>· Νοηματική → κείμενο</span>}
         {entry.simplified && (
           <>
             <span>· {simplified ? "Απλοποίηση από AI" : "Το πρωτότυπο"}</span>

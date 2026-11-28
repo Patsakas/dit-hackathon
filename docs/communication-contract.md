@@ -5,7 +5,7 @@
 > **Ενημέρωση 28/11/2026** (μετά το merge των τριών branches στο `main`). Σύμβολα: ✅ ισχύει ήδη στο `main` · 🔜 σχεδιασμός, υλοποιείται τώρα.
 > - ✅ **Γνωριμίες «πρώτα η κουβέντα»** με αμοιβαίο match πριν από κάθε συνομιλία (§3.6, Ι11).
 > - ✅ **`onStatus`** στο `joinLiveRoom` («Η ζωντανή σύνδεση χάθηκε», §7) · ✅ **`getRequestUserId` / `getAuthHeaders`** (§3.5).
-> - 🔜 **Νοηματική (ΕΝΓ) → κείμενο / φωνή** από την κάμερα, ζωντανά (§3.7, Ι12, σενάρια L15–L17).
+> - ✅ **Νοηματική (ΕΝΓ) → κείμενο / φωνή** από την κάμερα, ζωντανά (§3.7, Ι12, σενάρια L15–L17), στο branch `gefyra` (29/11/2026). Αναγνωρίζει μόνο το λεξιλόγιο που διδάσκει ο χρήστης στο `/live/sign`.
 
 - **Κώδικας του συμβολαίου:** `src/lib/types.ts` (`Message`, `LiveEvent`, `DeliveryPlan`, `LiveDeliveryPlan`) · `src/lib/contracts.ts` · `src/features/bridge/delivery.ts`
 - **Ελέγξιμη μορφή:** `src/lib/scenarios.ts` → `npm run check:contract` (τρέχει και στο CI)
@@ -293,8 +293,9 @@ npm run check:contract   # όλα τα ζευγάρια του §5 πάνω στ
 
 **ai-bridge**
 - ✅ `recordAudio` / `onAudio` · τα `/api/ai/*` · «Είμαστε στον ίδιο χώρο».
-- 🔜 Νοηματική (§3.7): κάμερα + MediaPipe, οθόνη «Δίδαξε ένα νόημα», `/api/ai/sign`, κουμπί «Νοηματική» στο live, `planLiveDelivery` για `via:"sign"` (L15–L18).
-- 🔜 Τα `/api/ai/*` καλούν `getRequestUserId` (401 χωρίς σύνδεση) · η live οθόνη χρησιμοποιεί το `onStatus`.
+- ✅ Νοηματική (§3.7): κάμερα + MediaPipe (`bridge/sign/camera.ts`, αρχεία τοπικά στο `public/mediapipe/` αλλιώς CDN), οθόνη «Δίδαξε νοήματα» (`/live/sign`), `/api/ai/sign`, πάνελ «Νοηματική» στο live, `planLiveDelivery` για `via:"sign"` (L15–L18).
+- ✅ Τα `/api/ai/*` καλούν `getRequestUserId` (401 χωρίς σύνδεση) · η live οθόνη χρησιμοποιεί το `onStatus`.
+- ✅ Φύλακας (`bridge/guard.ts`): προειδοποίηση για πιθανή απάτη, μόνο στη συσκευή του παραλήπτη.
 - Τα σενάρια πρέπει να μένουν πράσινα.
 
 **frontend**

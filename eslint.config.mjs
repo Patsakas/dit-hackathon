@@ -62,6 +62,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Αρχεία του MediaPipe (νοηματική), αντιγραμμένα τοπικά: όχι δικός μας κώδικας.
+    "public/mediapipe/**",
   ]),
 ]);
 
