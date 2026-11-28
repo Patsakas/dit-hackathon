@@ -284,7 +284,8 @@ export const cloudBridge: BridgeService = {
   },
 
   listen(callbacks, options) {
-    if (options?.recordAudio && !options.continuous && canRecord() && mockBridge.isListeningSupported()) {
+    // Ηχογράφηση ΜΟΝΟ όταν τη ζητά ο καλών (φωνητικό μήνυμα, και με `continuous`). Το live δεν τη ζητά.
+    if (options?.recordAudio && canRecord() && mockBridge.isListeningSupported()) {
       return listenAndRecord(callbacks, options);
     }
     return mockBridge.listen(callbacks, options);

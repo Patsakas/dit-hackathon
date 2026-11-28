@@ -10,6 +10,7 @@
 
 import type { BridgeService, ListenCallbacks, ListenOptions } from "@/lib/contracts";
 import type { VoiceOption } from "@/lib/types";
+import { speechError } from "./speech-errors";
 
 // ── Ελάχιστοι τύποι για το Web Speech API (δεν υπάρχουν σε όλα τα TS lib.dom) ──
 interface SpeechRecognitionAlternativeLike {
@@ -42,28 +43,6 @@ function getRecognitionCtor(): SpeechRecognitionCtor | null {
     webkitSpeechRecognition?: SpeechRecognitionCtor;
   };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
-}
-
-/**
- * Σφάλματα αναγνώρισης ομιλίας σε απλά ελληνικά: τι πήγε στραβά + τι να κάνει ο χρήστης.
- * Ο κωδικός του Web Speech API μένει στο `error.cause` (π.χ. "no-speech"), για όποιον θέλει να τον ξεχωρίσει.
- */
-const SPEECH_ERRORS: Record<string, string> = {
-  "no-speech": "Δεν ακούσαμε τίποτα. Πάτα ξανά το μικρόφωνο ή γράψε το μήνυμα.",
-  "audio-capture": "Δεν βρέθηκε μικρόφωνο. Σύνδεσε ένα μικρόφωνο και πάτα ξανά, ή γράψε το μήνυμα.",
-  "not-allowed":
-    "Δεν έχουμε άδεια για το μικρόφωνο. Επίτρεψέ το από το εικονίδιο δίπλα στη διεύθυνση της σελίδας και πάτα ξανά το μικρόφωνο.",
-  "service-not-allowed":
-    "Ο browser δεν επιτρέπει την αναγνώριση ομιλίας. Δοκίμασε Chrome ή Edge, ή γράψε το μήνυμα.",
-  network: "Η αναγνώριση ομιλίας χρειάζεται internet. Έλεγξε τη σύνδεση και πάτα ξανά, ή γράψε το μήνυμα.",
-  "language-not-supported": "Ο browser δεν αναγνωρίζει ελληνικά. Δοκίμασε Chrome ή Edge, ή γράψε το μήνυμα.",
-  unsupported: "Ο browser δεν υποστηρίζει αναγνώριση ομιλίας. Δοκίμασε Chrome ή Edge, ή γράψε το μήνυμα.",
-};
-
-export function speechError(code: string): Error {
-  return new Error(SPEECH_ERRORS[code] ?? "Κάτι πήγε στραβά με το μικρόφωνο. Πάτα ξανά ή γράψε το μήνυμα.", {
-    cause: code,
-  });
 }
 
 /** Χαρτογράφηση voiceId → ρυθμίσεις browser φωνής (pitch για να ξεχωρίζουν οι ομιλητές). */
