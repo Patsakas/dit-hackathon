@@ -8,8 +8,12 @@
  *   NVIDIA_NIM_VISION_MODEL   (προαιρετικό, για describe)
  * Χωρίς key: `isLlmConfigured()` = false → 503 → ο client πέφτει στο mock. Τίποτα δεν «σπάει».
  *
- * ⏱️ Ώρα 0: δοκιμάστε την ποιότητα των ελληνικών. Αν δεν είναι καλή, π.χ.
- *   NVIDIA_NIM_TEXT_MODEL=mistralai/mistral-large-4-1t-a52b (μεγαλύτερο, πιο αργό).
+ * Τι δοκιμάστηκε (28/11/2026, δωρεάν key, ίδια ελληνικά prompts με παραδείγματα):
+ *   - nemotron-3.5-super-vl-120b: προτάσεις 0,8–1,4 s, απλοποίηση ~1,6 s, σωστά ελληνικά κατά κανόνα,
+ *     κρατά όλες τις πληροφορίες, δέχεται και εικόνες                         → ΠΡΟΕΠΙΛΟΓΗ για όλα
+ *   - nemotron-3.5-lightning-30b: ~0,7 s αλλά συχνά ακατανόητα ελληνικά
+ *   - nemotron-3-ultra-550b: 1,5–3,6 s, όχι καλύτερο · mistral-large-4: δεν κλείνει η «σκέψη» (timeout)
+ *   - gemma-3-12b-it: «Not found for account» · minimax-m3.1-flash: 12–24 s · glm-5.3-flash, kimi-k3.1-pro: timeout
  * ⚠️ Η NVIDIA αποσύρει μοντέλα (410 «end of life»). Τα διαθέσιμα: GET https://integrate.api.nvidia.com/v1/models
  *
  * Ιδιωτικότητα (contract Ι9): στο LLM πηγαίνει ΜΟΝΟ το κείμενο ή η εικόνα της λειτουργίας.
@@ -17,14 +21,20 @@
  */
 
 const NIM_BASE_URL = "https://integrate.api.nvidia.com/v1";
-
-/** Gemma 3 12B: γρήγορο, επίσημα πολύγλωσσο (και ελληνικά), δέχεται και εικόνες. */
-const DEFAULT_MODEL = "google/gemma-3-12b-it";
+const DEFAULT_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b";
 
 export const MODELS = {
   text: () => process.env.NVIDIA_NIM_TEXT_MODEL || DEFAULT_MODEL,
   vision: () => process.env.NVIDIA_NIM_VISION_MODEL || DEFAULT_MODEL,
 };
+
+/**
+ * Ελληνική λέξη ανακατεμένη με λατινικούς χαρακτήρες (π.χ. «γUST», «τáveis»): σημάδι χαλασμένης εξόδου.
+ * Τέτοια έξοδος απορρίπτεται και ο client πάει στο fallback, αντί να δείξει «σκουπίδια» στον χρήστη.
+ */
+export function looksBroken(text: string): boolean {
+  return /[Ͱ-Ͽἀ-῿][A-Za-zÀ-ɏ]|[A-Za-zÀ-ɏ][Ͱ-Ͽἀ-῿]/.test(text);
+}
 
 export interface LlmRequest {
   model: string;
@@ -38,6 +48,8 @@ export interface LlmRequest {
   temperature: number;
   /** Μετά από αυτό: `null` (ο client πάει στο fallback). */
   timeoutMs: number;
+  /** JSON Schema: εγγυημένα έγκυρο JSON στην έξοδο (structured output). */
+  jsonSchema?: { name: string; schema: Record<string, unknown> };
 }
 
 export function isLlmConfigured(): boolean {
@@ -72,6 +84,9 @@ export async function askLlm(request: LlmRequest): Promise<string | null> {
         max_tokens: request.maxTokens,
         temperature: request.temperature,
         stream: false,
+        // Χωρίς «σκέψη»: απαντά αμέσως (τα Nemotron αλλιώς γράφουν πρώτα reasoning και αργούν).
+        chat_template_kwargs: { enable_thinking: false },
+        ...(request.jsonSchema && { response_format: { type: "json_schema", json_schema: request.jsonSchema } }),
       }),
       signal: AbortSignal.timeout(request.timeoutMs),
     });

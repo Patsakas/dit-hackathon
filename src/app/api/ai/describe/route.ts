@@ -7,7 +7,7 @@
  */
 
 import { fail, isRecord, json, NOT_CONFIGURED, readJson, UPSTREAM_FAILED } from "../_lib/http";
-import { askLlm, isLlmConfigured, MODELS } from "../_lib/llm";
+import { askLlm, isLlmConfigured, looksBroken, MODELS } from "../_lib/llm";
 
 /** Όριο εικόνας ~5 MB (σε base64 ~4/3 μεγαλύτερο). */
 const MAX_DATA_URL_LENGTH = Math.ceil((5 * 1024 * 1024 * 4) / 3) + 100;
@@ -17,7 +17,7 @@ const DATA_URL = /^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/;
 const RULES = `Γράφεις εναλλακτικό κείμενο (alt text) στα ελληνικά, για ανθρώπους που χρησιμοποιούν screen reader.
 
 Κανόνες:
-- Σύντομη, αντικειμενική περιγραφή του τι φαίνεται.
+- Σύντομη, αντικειμενική περιγραφή του τι φαίνεται, σε σωστά ελληνικά με τόνους. Περιέγραψε μόνο ό,τι φαίνεται καθαρά.
 - Καμία εικασία για διάγνωση, υγεία, αναπηρία ή εθνικότητα.
 - Μην ξεκινάς με «Εικόνα με» ή «Φωτογραφία του».
 - Αν υπάρχει γραπτό κείμενο στην εικόνα, γράψ' το.
@@ -60,8 +60,8 @@ export async function POST(request: Request) {
     timeoutMs: 9000,
   });
   const alt = output?.trim();
-  if (!alt) {
-    console.error("[describe] το LLM δεν απάντησε");
+  if (!alt || looksBroken(alt)) {
+    console.error("[describe] το LLM δεν έδωσε έγκυρο κείμενο");
     return fail(502, UPSTREAM_FAILED);
   }
   return json({ alt });
