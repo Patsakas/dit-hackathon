@@ -12,8 +12,10 @@
  * Βλ. docs/communication-contract.md §3.5 (format των routes) και §7 (τι γίνεται όταν κάτι αποτυγχάνει).
  *
  * Ιδιωτικότητα: στα routes στέλνουμε ΜΟΝΟ κείμενο (ποτέ ονόματα, ids ή accessibility profile).
+ * Ταυτότητα: κάθε POST στέλνει το session με `getAuthHeaders()` (contract §3.5). Χωρίς session → 401 → fallback.
  */
 
+import { getAuthHeaders } from "@/features/data";
 import type { BridgeService, ListenCallbacks, ListenOptions, SpeakOptions } from "@/lib/contracts";
 import { MOCK_REPLIES, MOCK_REPLIES_TO_QUESTION, mockBridge } from "./mock";
 
@@ -55,9 +57,11 @@ async function callApi<T>(
   const abort = () => controller.abort();
   signal?.addEventListener("abort", abort);
   try {
+    const auth = await getAuthHeaders().catch(() => ({}));
+    if (controller.signal.aborted) return null;
     const response = await fetch(`/api/ai/${endpoint}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { ...auth, "Content-Type": "application/json" },
       body: JSON.stringify(body),
       signal: controller.signal,
     });

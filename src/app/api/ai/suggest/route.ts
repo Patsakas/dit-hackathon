@@ -4,7 +4,7 @@
  * Ο χρήστης ΠΑΝΤΑ επιλέγει: η πρόταση γεμίζει το πεδίο, δεν στέλνεται μόνη της.
  */
 
-import { fail, isRecord, json, NOT_CONFIGURED, readJson, UPSTREAM_FAILED } from "../_lib/http";
+import { fail, isRecord, json, NOT_CONFIGURED, readJson, rejectAnonymous, UPSTREAM_FAILED } from "../_lib/http";
 import { askLlm, isLlmConfigured, looksBroken, MODELS } from "../_lib/llm";
 
 const MAX_HISTORY = 10;
@@ -79,6 +79,8 @@ function parseReplies(output: string): [string, string, string] | null {
 }
 
 export async function POST(request: Request) {
+  const denied = await rejectAnonymous(request);
+  if (denied) return denied;
   if (!isLlmConfigured()) return fail(503, NOT_CONFIGURED);
 
   const history = parseHistory(await readJson(request));

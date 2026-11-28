@@ -6,7 +6,7 @@
  * Αποτυχία → ο χρήστης γράφει δικό του alt (ή "" αν η εικόνα είναι διακοσμητική).
  */
 
-import { fail, isRecord, json, NOT_CONFIGURED, readJson, UPSTREAM_FAILED } from "../_lib/http";
+import { fail, isRecord, json, NOT_CONFIGURED, readJson, rejectAnonymous, UPSTREAM_FAILED } from "../_lib/http";
 import { askLlm, isLlmConfigured, looksBroken, MODELS } from "../_lib/llm";
 
 /** Όριο εικόνας ~5 MB (σε base64 ~4/3 μεγαλύτερο). */
@@ -43,6 +43,8 @@ function parseImage(value: unknown): string | null {
 }
 
 export async function POST(request: Request) {
+  const denied = await rejectAnonymous(request);
+  if (denied) return denied;
   if (!isLlmConfigured()) return fail(503, NOT_CONFIGURED);
 
   const body = await readJson(request);

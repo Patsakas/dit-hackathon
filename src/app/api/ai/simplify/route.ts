@@ -4,7 +4,7 @@
  * Αποτυχία → ο client δείχνει το πρωτότυπο. Cache ανά κείμενο: στον client (`bridge.simplify`).
  */
 
-import { fail, isRecord, json, NOT_CONFIGURED, readJson, UPSTREAM_FAILED } from "../_lib/http";
+import { fail, isRecord, json, NOT_CONFIGURED, readJson, rejectAnonymous, UPSTREAM_FAILED } from "../_lib/http";
 import { askLlm, isLlmConfigured, looksBroken, MODELS } from "../_lib/llm";
 
 const MAX_TEXT_LENGTH = 2000;
@@ -30,6 +30,8 @@ const SYSTEM = `Ξαναγράφεις μηνύματα συνομιλίας σ�
 Απάντησε ΜΟΝΟ με το κείμενο σε Εύκολη Ανάγνωση.`;
 
 export async function POST(request: Request) {
+  const denied = await rejectAnonymous(request);
+  if (denied) return denied;
   if (!isLlmConfigured()) return fail(503, NOT_CONFIGURED);
 
   const body = await readJson(request);
