@@ -10,6 +10,7 @@
 
 import type { BridgeService, ListenCallbacks, ListenOptions } from "@/lib/contracts";
 import type { VoiceOption } from "@/lib/types";
+import { speechError } from "./speech-errors";
 
 // ── Ελάχιστοι τύποι για το Web Speech API (δεν υπάρχουν σε όλα τα TS lib.dom) ──
 interface SpeechRecognitionAlternativeLike {
@@ -52,6 +53,10 @@ const VOICE_PRESETS: Record<string, { label: string; gender: VoiceOption["gender
   "el-neutral-1": { label: "Ουδέτερη φωνή", gender: "neutral", pitch: 1 },
 };
 
+/** Οι έτοιμες προτάσεις (fallback όταν δεν απαντά το LLM). */
+export const MOCK_REPLIES_TO_QUESTION = ["Ναι, γιατί όχι!", "Όχι σήμερα, ίσως άλλη φορά", "Πες μου περισσότερα"];
+export const MOCK_REPLIES = ["Χαίρομαι πολύ!", "Κι εγώ το ίδιο", "Εσύ τι κάνεις;"];
+
 function pickGreekVoice(): SpeechSynthesisVoice | undefined {
   const voices = window.speechSynthesis.getVoices();
   return voices.find((v) => v.lang.toLowerCase().startsWith("el"));
@@ -70,8 +75,15 @@ export const mockBridge: BridgeService = {
       if (voice) utterance.voice = voice;
       utterance.pitch = VOICE_PRESETS[options?.voiceId ?? ""]?.pitch ?? 1;
       utterance.rate = options?.rate ?? 1;
-      utterance.onend = () => resolve();
-      utterance.onerror = () => resolve(); // Ποτέ δεν πετάμε: το κείμενο μένει ορατό
+      // Ασφάλεια: σε κάποιους browsers (π.χ. Chrome σε Linux χωρίς φωνές) το onend δεν έρχεται ποτέ.
+      // Χωρίς αυτό, η ουρά εκφώνησης (και το μικρόφωνο που περιμένει να τελειώσει) θα «κολλούσαν».
+      const watchdog = setTimeout(done, 3000 + (text.length * 120) / (options?.rate ?? 1));
+      function done() {
+        clearTimeout(watchdog);
+        resolve();
+      }
+      utterance.onend = done;
+      utterance.onerror = done; // Ποτέ δεν πετάμε: το κείμενο μένει ορατό
       window.speechSynthesis.speak(utterance);
     });
   },
@@ -96,7 +108,13 @@ export const mockBridge: BridgeService = {
   listen(callbacks: ListenCallbacks, options?: ListenOptions) {
     const Ctor = getRecognitionCtor();
     if (!Ctor) {
-      callbacks.onError?.(new Error("Η αναγνώριση ομιλίας δεν υποστηρίζεται σε αυτόν τον browser (δοκίμασε Chrome)."));
+      callbacks.onError?.(speechError("unsupported"));
+      callbacks.onEnd?.();
+      return { stop() {} };
+    }
+    // Το μικρόφωνο ανοίγει μόνο σε https ή localhost (όχι π.χ. http://192.168.…).
+    if (!window.isSecureContext) {
+      callbacks.onError?.(speechError("insecure-context"));
       callbacks.onEnd?.();
       return { stop() {} };
     }
@@ -113,7 +131,10 @@ export const mockBridge: BridgeService = {
       }
       if (partial) callbacks.onPartial?.(partial.trim());
     };
-    recognition.onerror = (e) => callbacks.onError?.(new Error(e.error));
+    recognition.onerror = (e) => {
+      // "aborted" = το σταματήσαμε εμείς (stop()), δεν είναι σφάλμα για τον χρήστη.
+      if (e.error !== "aborted") callbacks.onError?.(speechError(e.error));
+    };
     recognition.onend = () => callbacks.onEnd?.();
     recognition.start();
     return { stop: () => recognition.stop() };
@@ -121,10 +142,8 @@ export const mockBridge: BridgeService = {
 
   async suggestReplies(history, myUserId) {
     const last = [...history].reverse().find((m) => m.senderId !== myUserId);
-    if (last?.text.includes("?") || last?.text.includes(";")) {
-      return ["Ναι, γιατί όχι!", "Όχι σήμερα, ίσως άλλη φορά", "Πες μου περισσότερα"];
-    }
-    return ["Χαίρομαι πολύ!", "Κι εγώ το ίδιο", "Εσύ τι κάνεις;"];
+    if (last?.text.includes("?") || last?.text.includes(";")) return [...MOCK_REPLIES_TO_QUESTION];
+    return [...MOCK_REPLIES];
   },
 
   async simplify(text) {
