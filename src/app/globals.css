@@ -165,6 +165,15 @@
      Τα κενά είναι σε px (--spacing πιο κάτω). Το zoom του browser μεγαλώνει τα πάντα (WCAG 1.4.4). */
   html {
     font-size: calc(100% * var(--text-scale));
+    /* WCAG 2.4.11: όταν προχωράς με Tab, το στοιχείο με focus να μην κρύβεται πίσω από την πάνω
+       μπάρα (sticky) ή την κάτω μπάρα καρτελών (fixed, ~76px στο κινητό). */
+    scroll-padding-top: 5rem;
+    scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  @media (min-width: 48rem) {
+    html {
+      scroll-padding-bottom: 1rem;
+    }
   }
 
   body {
@@ -248,8 +257,9 @@
   }
 
   /* «Υλικό» της Apple για τις μπάρες (πλοήγηση, καρτέλες): ημιδιαφανές με θόλωμα. */
+  /* 92%: όποιο χρώμα κι αν περάσει από πίσω, το κείμενο της μπάρας μένει ≥ 4.5:1 (με 82% έπεφτε στο 3.4:1). */
   .material {
-    background-color: color-mix(in srgb, var(--surface) 82%, transparent);
+    background-color: color-mix(in srgb, var(--surface) 92%, transparent);
     backdrop-filter: saturate(180%) blur(20px);
     -webkit-backdrop-filter: saturate(180%) blur(20px);
   }
@@ -266,11 +276,20 @@
     border-radius: var(--radius-xl);
     background: var(--surface);
   }
+  /* Διαχωριστικό ως ::before (όχι background-image), ώστε τα εργαλεία (axe) να μετρούν την αντίθεση
+     του κειμένου πάνω στη λευκή επιφάνεια, αντί να το αφήνουν «για έλεγχο». */
   .list-group > * + * {
-    background-image: linear-gradient(var(--separator), var(--separator));
-    background-size: calc(100% - 1rem) 1px;
-    background-position: right top;
-    background-repeat: no-repeat;
+    position: relative;
+  }
+  .list-group > * + *::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 16px;
+    height: 1px;
+    background-color: var(--separator);
+    pointer-events: none;
   }
 }
 
