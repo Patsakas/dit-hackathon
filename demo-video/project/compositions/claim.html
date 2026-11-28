@@ -1,0 +1,49 @@
+<template>
+  <link rel="stylesheet" href="assets/fonts/fonts.css" />
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #f2f2f7;
+      font-family: "Inter UI", sans-serif;
+    }
+    .cl-line {
+      position: absolute;
+      left: 240px;
+      font-size: 104px;
+      line-height: 1.12;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #000;
+      white-space: nowrap;
+    }
+    #cl-1 {
+      top: 382px;
+    }
+    #cl-2 {
+      top: 512px;
+    }
+    .cl-line .w {
+      display: inline-block;
+      margin-right: 0.22em;
+    }
+    .cl-line .acc {
+      color: #0040dd;
+    }
+  </style>
+  <div id="root" data-composition-id="claim" data-width="1920" data-height="1080">
+    <p id="cl-1" class="cl-line"><span class="w">Διαφορετικοί</span><span class="w">τρόποι.</span></p>
+    <p id="cl-2" class="cl-line"><span class="w acc">Μία</span><span class="w">συζήτηση.</span></p>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      // Λέξη-λέξη από ανοιχτό γκρι σε μελάνι, χωρίς μετακίνηση. Η 2η γραμμή μετά από παύση.
+      tl.fromTo("#cl-1 .w", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power3.out", stagger: 0.09 }, 0.02);
+      tl.fromTo("#cl-2 .w", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power3.out", stagger: 0.09 }, 1.05);
+      // Έξοδος: blur swap προς την τελική κάρτα
+      tl.fromTo(".cl-line .w", { opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power2.in", immediateRender: false }, 4.05);
+      window.__timelines["claim"] = tl;
+    })();
+  </script>
+</template>

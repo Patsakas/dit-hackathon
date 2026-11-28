@@ -1,0 +1,96 @@
+<template>
+  <link rel="stylesheet" href="assets/fonts/fonts.css" />
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: "Inter UI", sans-serif;
+    }
+    /* Μία γραμμή κάθε φορά, στην κάτω ζώνη (940–1080 px). */
+    .ti {
+      position: absolute;
+      left: 0;
+      top: 940px;
+      width: 1920px;
+      height: 140px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 46px;
+      line-height: 1.2;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #000;
+      white-space: nowrap;
+    }
+    .ti .w {
+      display: inline-block;
+      margin: 0 0.13em;
+    }
+    .ti .acc {
+      color: #0040dd;
+    }
+  </style>
+  <div id="root" data-composition-id="titles" data-width="1920" data-height="1080">
+    <p id="ti-1" class="clip ti" data-start="0.3" data-duration="2.3" data-track-index="0">
+      <span class="w">Μαρία</span><span class="w">και</span><span class="w">Δημήτρης</span><span class="w">κανονίζουν</span><span class="w">καφέ</span>
+    </p>
+    <p id="ti-2" class="clip ti" data-start="3.1" data-duration="2.8" data-track-index="0">
+      <span class="w">Βλέπει</span><span class="w">πώς</span><span class="w">επικοινωνεί,</span><span class="w">όχι</span><span class="w">διάγνωση</span>
+    </p>
+    <p id="ti-3" class="clip ti" data-start="6.4" data-duration="3.5" data-track-index="0">
+      <span class="w">Ξεκινούν</span><span class="w">ζωντανή</span><span class="w">συζήτηση</span>
+    </p>
+    <p id="ti-4" class="clip ti" data-start="10.9" data-duration="4.3" data-track-index="0">
+      <span class="w">Ο</span><span class="w">Δημήτρης</span><span class="w">μπαίνει</span><span class="w">κι</span><span class="w">αυτός</span>
+    </p>
+    <p id="ti-5" class="clip ti" data-start="15.7" data-duration="3.4" data-track-index="0">
+      <span class="w">Η</span><span class="w">Μαρία</span><span class="w">γράφει</span><span class="w">το</span><span class="w">μήνυμα</span>
+    </p>
+    <p id="ti-6" class="clip ti" data-start="24.3" data-duration="2.65" data-track-index="0">
+      <span class="w">Ο</span><span class="w">Δημήτρης</span><span class="w">απαντά</span><span class="w">μιλώντας</span>
+    </p>
+    <p id="ti-7" class="clip ti" data-start="32.0" data-duration="2.15" data-track-index="0">
+      <span class="w">Η</span><span class="w">Μαρία</span><span class="w">το</span><span class="w">διαβάζει</span><span class="w acc">ζωντανά</span>
+    </p>
+    <p id="ti-8" class="clip ti" data-start="34.3" data-duration="4.0" data-track-index="0">
+      <span class="w">Ψάχνει</span><span class="w">ήσυχο</span><span class="w">καφέ</span>
+    </p>
+    <p id="ti-9" class="clip ti" data-start="38.9" data-duration="2.1" data-track-index="0">
+      <span class="w">Ήσυχος</span><span class="w">χώρος,</span><span class="w">επαληθευμένο</span><span class="w">από</span><span class="w">άνθρωπο</span>
+    </p>
+    <p id="ti-10" class="clip ti" data-start="41.2" data-duration="3.2" data-track-index="0">
+      <span class="w">Λέει</span><span class="w">και</span><span class="w">τι</span><span class="w">δεν</span><span class="w">έχει</span><span class="w">ελεγχθεί</span>
+    </p>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const LINES = [
+        ["#ti-1", 0.3, 2.6, "line"],
+        ["#ti-2", 3.1, 5.9],
+        ["#ti-3", 6.4, 9.9],
+        ["#ti-4", 10.9, 15.2],
+        ["#ti-5", 15.7, 19.1],
+        ["#ti-6", 24.3, 26.95],
+        ["#ti-7", 32.0, 34.15],
+        ["#ti-8", 34.3, 38.3],
+        ["#ti-9", 38.9, 41.0],
+        ["#ti-10", 41.2, 44.4],
+      ];
+      for (const [id, start, end, mode] of LINES) {
+        const words = gsap.utils.toArray(`${id} .w`);
+        if (mode === "line") {
+          // Η πρώτη γραμμή μπαίνει ολόκληρη (blur 8 → 0)
+          tl.fromTo(words, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out", immediateRender: false }, start);
+        } else {
+          // Λέξη-λέξη: blur 6 → 0, 0,067 s απόσταση, χωρίς μετακίνηση
+          tl.fromTo(words, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.13, ease: "power3.out", stagger: 0.067, immediateRender: false }, start);
+        }
+        // Έξοδος: blur-out 0,18 s, τελειώνει πριν κλείσει το clip
+        tl.fromTo(words, { opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(6px)", duration: 0.18, ease: "power2.in", immediateRender: false }, end - 0.2);
+      }
+      window.__timelines["titles"] = tl;
+    })();
+  </script>
+</template>

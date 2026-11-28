@@ -1,0 +1,101 @@
+<template>
+  <link rel="stylesheet" href="assets/fonts/fonts.css" />
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #f2f2f7;
+      font-family: "Inter UI", sans-serif;
+    }
+    /* Το σήμα UNIFY (από src/components/ui/icons.tsx): κίτρινο τετράγωνο 22%, σκούρο συννεφάκι, κίτρινες μπάρες. */
+    #ec-lockup {
+      position: absolute;
+      left: 0;
+      top: 330px;
+      width: 1920px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 44px;
+    }
+    #ec-icon {
+      width: 220px;
+      height: 220px;
+      border-radius: 22%;
+      background: #ffd21f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #ec-icon svg {
+      width: 64%;
+      height: 58%;
+    }
+    #ec-word {
+      font-size: 150px;
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #000;
+    }
+    #ec-sub {
+      position: absolute;
+      left: 0;
+      top: 610px;
+      width: 1920px;
+      text-align: center;
+      font-size: 36px;
+      line-height: 1.3;
+      font-weight: 500;
+      color: #5e5e63;
+    }
+    #ec-note {
+      position: absolute;
+      left: 0;
+      top: 876px;
+      width: 1920px;
+      text-align: center;
+      font-size: 28px;
+      line-height: 1.4;
+      font-weight: 400;
+      color: #5e5e63;
+    }
+  </style>
+  <div id="root" data-composition-id="endcard" data-width="1920" data-height="1080">
+    <div id="ec-lockup">
+      <div id="ec-icon">
+        <svg viewBox="0 0 120 110" aria-hidden="true">
+          <path
+            fill="#14171c"
+            d="M20 8 H100 A14 14 0 0 1 114 22 V68 A14 14 0 0 1 100 82 H54 L30 104 L33 82 H20 A14 14 0 0 1 6 68 V22 A14 14 0 0 1 20 8 Z"
+          />
+          <g fill="#ffd21f">
+            <rect id="ec-bar-1" x="38" y="33" width="10" height="24" rx="5" />
+            <rect id="ec-bar-2" x="55" y="23" width="10" height="44" rx="5" />
+            <rect id="ec-bar-3" x="72" y="30" width="10" height="30" rx="5" />
+          </g>
+        </svg>
+      </div>
+      <p id="ec-word">UNIFY</p>
+    </div>
+    <p id="ec-sub">Ζωντανό demo της εφαρμογής · ΕΚΡΑΘΟΝ 2026</p>
+    <p id="ec-note">Πραγματική εγγραφή της εφαρμογής. Η φωνή του Δημήτρη είναι συνθετική. Η αναγνώριση φωνής είναι πραγματική.</p>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      // Το εικονίδιο «πατιέται» στη θέση του, οι μπάρες του ανεβαίνουν σαν φωνή, το όνομα σκουπίζεται μέσα.
+      tl.fromTo("#ec-icon", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.7, ease: "back.out(1.4)" }, 0.15);
+      tl.fromTo(
+        ["#ec-bar-1", "#ec-bar-2", "#ec-bar-3"],
+        { scaleY: 0, transformOrigin: "50% 100%" },
+        { scaleY: 1, duration: 0.45, ease: "expo.out", stagger: 0.09 },
+        0.45,
+      );
+      tl.fromTo("#ec-word", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.5, ease: "expo.out" }, 0.75);
+      tl.fromTo("#ec-sub", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power3.out" }, 1.35);
+      tl.fromTo("#ec-note", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 1.7);
+      window.__timelines["endcard"] = tl;
+    })();
+  </script>
+</template>

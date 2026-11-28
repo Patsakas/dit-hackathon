@@ -1,0 +1,88 @@
+<template>
+  <link rel="stylesheet" href="assets/fonts/fonts.css" />
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: "Inter UI", sans-serif;
+    }
+    /* Υπότιτλοι των φωνών (WCAG 1.2.2): ποιος μιλάει + τι λέει, στην κάτω ζώνη. */
+    .sub {
+      position: absolute;
+      left: 0;
+      top: 940px;
+      width: 1920px;
+      height: 140px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .sub .who {
+      font-size: 24px;
+      line-height: 30px;
+      font-weight: 500;
+      color: #5e5e63;
+    }
+    .sub .say {
+      font-size: 44px;
+      line-height: 54px;
+      font-weight: 600;
+      color: #000;
+    }
+  </style>
+  <div id="root" data-composition-id="subs" data-width="1920" data-height="1080">
+    <!-- Η εφαρμογή διαβάζει στον Δημήτρη το μήνυμα της Μαρίας (φωνή 19,29–24,06) -->
+    <div id="sub-1a" class="clip sub" data-start="19.55" data-duration="1.75" data-track-index="0">
+      <p class="who">Η εφαρμογή διαβάζει το μήνυμα στον Δημήτρη</p>
+      <p class="say">«Γεια σου Δημήτρη!</p>
+    </div>
+    <div id="sub-1b" class="clip sub" data-start="21.3" data-duration="1.32" data-track-index="0">
+      <p class="who">Η εφαρμογή διαβάζει το μήνυμα στον Δημήτρη</p>
+      <p class="say">Θες να πάμε για καφέ</p>
+    </div>
+    <div id="sub-1c" class="clip sub" data-start="22.62" data-duration="1.48" data-track-index="0">
+      <p class="who">Η εφαρμογή διαβάζει το μήνυμα στον Δημήτρη</p>
+      <p class="say">το Σάββατο;»</p>
+    </div>
+    <!-- Ο Δημήτρης μιλάει (φωνή 27,33–32,03) -->
+    <div id="sub-2a" class="clip sub" data-start="27.55" data-duration="1.7" data-track-index="0">
+      <p class="who">Δημήτρης · συνθετική φωνή για το demo</p>
+      <p class="say">«Με χαρά!</p>
+    </div>
+    <div id="sub-2b" class="clip sub" data-start="29.25" data-duration="2.45" data-track-index="0">
+      <p class="who">Δημήτρης · συνθετική φωνή για το demo</p>
+      <p class="say">Ξέρεις κάποιο ήσυχο καφέ;»</p>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      // [id, start, end, πρώτη ομάδα του ομιλητή]
+      const GROUPS = [
+        ["#sub-1a", 19.55, 21.3, true],
+        ["#sub-1b", 21.3, 22.62, false],
+        ["#sub-1c", 22.62, 24.1, false],
+        ["#sub-2a", 27.55, 29.25, true],
+        ["#sub-2b", 29.25, 31.7, false],
+      ];
+      for (const [id, start, end, first] of GROUPS) {
+        const who = `${id} .who`;
+        const say = `${id} .say`;
+        // Η ετικέτα ομιλητή μπαίνει μία φορά. Στις επόμενες ομάδες είναι ήδη εκεί (καμία αναλαμπή).
+        if (first) {
+          tl.fromTo(who, { opacity: 0 }, { opacity: 1, duration: 0.15, ease: "power2.out", immediateRender: false }, start);
+        }
+        tl.fromTo(say, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.15, ease: "power3.out", immediateRender: false }, start);
+        const last = !GROUPS.some(([, s]) => Math.abs(s - end) < 0.01);
+        if (last) {
+          tl.fromTo([who, say], { opacity: 1 }, { opacity: 0, duration: 0.12, ease: "power2.in", immediateRender: false }, end - 0.12);
+        }
+      }
+      window.__timelines["subs"] = tl;
+    })();
+  </script>
+</template>

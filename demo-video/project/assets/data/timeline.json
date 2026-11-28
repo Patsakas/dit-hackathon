@@ -1,0 +1,94 @@
+{
+  "marks": [
+    {
+      "t": 0,
+      "label": "flash"
+    },
+    {
+      "t": 1.51,
+      "label": "login"
+    },
+    {
+      "t": 3.6,
+      "label": "discover"
+    },
+    {
+      "t": 6.42,
+      "label": "open-chat"
+    },
+    {
+      "t": 10.73,
+      "label": "maria-live"
+    },
+    {
+      "t": 18.04,
+      "label": "both-live",
+      "liveUrl": "/live/conv_demo-dimitris__demo-maria"
+    },
+    {
+      "t": 18.61,
+      "label": "maria-typing"
+    },
+    {
+      "t": 22.67,
+      "label": "maria-sent",
+      "text": "Γεια σου Δημήτρη! Θες να πάμε για καφέ το Σάββατο;"
+    },
+    {
+      "t": 22.67,
+      "label": "dim-hears"
+    },
+    {
+      "t": 27.44,
+      "label": "dim-heard"
+    },
+    {
+      "t": 29.49,
+      "label": "dim-mic"
+    },
+    {
+      "t": 34.82,
+      "label": "maria-reads"
+    },
+    {
+      "t": 36.79,
+      "label": "dim-mic-off"
+    },
+    {
+      "t": 38.3,
+      "label": "places"
+    },
+    {
+      "t": 44.39,
+      "label": "places-quiet"
+    },
+    {
+      "t": 47.89,
+      "label": "end"
+    }
+  ],
+  "log": {
+    "maria": [],
+    "dimitris": [
+      {
+        "t": 1795877858990,
+        "ev": "speak",
+        "text": "Γεια σου Δημήτρη! Θες να πάμε για καφέ το Σάββατο;",
+        "pitch": 1.2000000476837158,
+        "rate": 1,
+        "s": 22.52
+      },
+      {
+        "t": 1795877863854,
+        "ev": "speak-end",
+        "s": 27.38
+      },
+      {
+        "t": 1795877865832,
+        "ev": "mic-open",
+        "s": 29.36
+      }
+    ]
+  },
+  "raw": "C:\\Users\\giorg\\AppData\\Local\\Temp\\claude\\4568f54221c198ed\\98dbf0e7-a5a9-433a-b286-474f230c31c7\\scratchpad\\demo-driver\\out\\record\\demo-raw.mkv"
+}
