@@ -15,3 +15,5 @@ export { planDelivery, planLiveDelivery, type DeliveryPlan, type LiveDeliveryPla
 export { prewarmSpeech } from "./cloud";
 /** Σφάλματα μικροφώνου: κωδικός (`error.message`/`error.cause`) → μήνυμα στα ελληνικά. */
 export { describeSpeechError, speechErrorCode } from "./speech-errors";
+/** Φύλακας: προειδοποίηση για πιθανή απάτη, μόνο στη συσκευή του παραλήπτη. */
+export { checkMessage, type GuardWarning } from "./guard";

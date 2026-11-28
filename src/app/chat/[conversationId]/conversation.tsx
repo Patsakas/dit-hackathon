@@ -22,7 +22,7 @@ import { ErrorNote, InfoNote } from "@/components/ui/notice";
 import { PageTitle } from "@/components/ui/page-title";
 import { useSpeechQueue, type SpeechItem } from "@/components/use-speech-queue";
 import { NO_NEEDS, useAccessibility, useVisualAlert } from "@/features/accessibility/provider";
-import { bridge, planDelivery } from "@/features/bridge";
+import { bridge, checkMessage, planDelivery } from "@/features/bridge";
 import { data } from "@/features/data";
 import type { AccessibilityProfile, DeliveryPlan, Message, PublicProfile } from "@/lib/types";
 import { Composer } from "./composer";
@@ -109,8 +109,15 @@ export function Conversation({ params }: { params: Promise<{ conversationId: str
       if (message.senderId === meId) return;
 
       const { myProfile, other, announce, visual, speech } = live.current;
-      const plan = planDelivery(message, myProfile, other, false);
       const name = other?.displayName ?? "Χρήστης";
+      // Φύλακας: το ύποπτο μήνυμα ΔΕΝ εκφωνείται ούτε ανακοινώνεται. Ανακοινώνεται η προειδοποίηση.
+      const guard = checkMessage(message.text);
+      if (guard) {
+        announce(`Φύλακας: νέο μήνυμα από ${name}. ${guard.warning} Το μήνυμα είναι κρυμμένο.`);
+        visual.show("Φύλακας: προειδοποίηση για νέο μήνυμα");
+        return;
+      }
+      const plan = planDelivery(message, myProfile, other, false);
       if (plan.announce) announce(`${name}: ${message.text}`);
       if (plan.visualAlert) visual.show(`Νέο μήνυμα ${other ? fromPerson(other) : ""}`.trim());
       if (plan.autoPlay) speech.enqueue(speechItem(message, plan));
@@ -118,9 +125,10 @@ export function Conversation({ params }: { params: Promise<{ conversationId: str
   }, [conversationId, meId]);
 
   // Προτάσεις AI όταν το τελευταίο μήνυμα είναι του άλλου.
+  // (Όχι σε μήνυμα που σημείωσε ο Φύλακας: καμία πρόταση τύπου «Εντάξει, στέλνω».)
   const lastIncomingId = useMemo(() => {
     const last = messages.at(-1);
-    return last && last.senderId !== meId ? last.id : null;
+    return last && last.senderId !== meId && !checkMessage(last.text) ? last.id : null;
   }, [messages, meId]);
   const messagesRef = useRef(messages);
   useEffect(() => {
