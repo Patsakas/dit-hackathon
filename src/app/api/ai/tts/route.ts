@@ -37,14 +37,16 @@ const AZURE_VOICES: Record<string, { name: string; pitch: string; rate: string }
 };
 
 /**
- * Premade φωνές του ElevenLabs (μιλούν ελληνικά με τα multilingual μοντέλα).
- * ⚠️ Ώρα 0: επιβεβαιώστε τα IDs στο Voice Library του λογαριασμού σας και αλλάξτε τα αν χρειάζεται.
+ * Premade φωνές του ElevenLabs. Επιβεβαιωμένες στις 28/11/2026 από το GET /v1/voices ενός δωρεάν
+ * λογαριασμού: μιλούν ελληνικά με το eleven_flash_v2_5 (+ language_code "el"), πρώτος ήχος ~0,4 s.
+ * Άλλες επιλογές: Sarah EXAVITQu4vr4xnSDxMaL, Alice Xb7hH8MSUJpSbSDYk0k2 (γυναικείες) ·
+ * Liam TX3LPaxmHKxFdv7VOQHJ, Adam pNInz6obpgDQGcFmaJgB (ανδρικές).
  */
 const ELEVENLABS_VOICES: Record<string, string> = {
-  "el-female-1": "21m00Tcm4TlvDq8ikWAM",
-  "el-female-2": "EXAVITQu4vr4xnSDxMaL",
-  "el-male-1": "pNInz6obpgDQGcFmaJgB",
-  "el-neutral-1": "21m00Tcm4TlvDq8ikWAM",
+  "el-female-1": "cgSgspJ2msm6clMCkdW9", // Jessica: νεανική, φωτεινή
+  "el-female-2": "XrExE9yKIg1WjnnlVkGX", // Matilda: ήρεμη, επαγγελματική
+  "el-male-1": "bIHbv24MWmeRgasZH58o", // Will: νεανική, χαλαρή
+  "el-neutral-1": "SAz9YHcvj6GT2YYXdXww", // River: ουδέτερη
 };
 
 const escapeXml = (text: string) =>
