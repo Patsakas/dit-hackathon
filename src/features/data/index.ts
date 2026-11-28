@@ -7,7 +7,18 @@
  */
 
 import type { DataService } from "@/lib/contracts";
-import { mockData } from "./mock";
-import { hasSupabaseEnv, supabaseData } from "./supabase";
+import type { AccessiblePlace } from "@/lib/types";
+import { mockData, mockPlacesForPair } from "./mock";
+import { hasSupabaseEnv, supabaseData, supabasePlacesForPair } from "./supabase";
 
 export const data: DataService = hasSupabaseEnv ? supabaseData : mockData;
+
+/**
+ * P2 · «Ταιριάζει και στους δύο»: χώροι κατάλληλοι για εμένα ΚΑΙ για κάποιον με τον οποίο έχω συνομιλία,
+ * χωρίς να αποκαλύπτονται οι ανάγκες του. Εκτός `DataService` μέχρι να συμφωνήσει η ομάδα να μπει στο contract.
+ */
+export const placesForPair: (otherUserId: string) => Promise<AccessiblePlace[]> = hasSupabaseEnv
+  ? supabasePlacesForPair
+  : mockPlacesForPair;
+
+export { placeFitsNeeds, requiredFeatures, type PlaceFeature } from "./place-matching";

@@ -122,6 +122,23 @@ let conversationId;
   expect("Ο Νίκος ΔΕΝ ανεβάζει ηχογράφηση σε ξένη συνομιλία", Boolean(upload.error));
 }
 
+console.log("\n── Χώροι για ζευγάρι (places_for_pair) ──");
+{
+  const pair = await maria.client.rpc("places_for_pair", { other_user_id: dimitris.id });
+  expect("Η Μαρία παίρνει κοινούς χώρους με τον Δημήτρη", !pair.error && Array.isArray(pair.data), JSON.stringify(pair.error));
+  const placeColumns = new Set(["id", "name", "category", "area", "address", "features", "verified", "notes"]);
+  expect(
+    "Η απάντηση περιέχει ΜΟΝΟ στοιχεία χώρων (καμία ανάγκη)",
+    (pair.data ?? []).every((row) => Object.keys(row).every((k) => placeColumns.has(k))),
+  );
+
+  const stranger = await nikos.client.rpc("places_for_pair", { other_user_id: maria.id });
+  expect("Ο Νίκος ΔΕΝ ρωτά για τη Μαρία χωρίς κοινή συνομιλία", Boolean(stranger.error));
+
+  const anonPair = await anon.rpc("places_for_pair", { other_user_id: maria.id });
+  expect("Χωρίς σύνδεση: όχι places_for_pair", Boolean(anonPair.error));
+}
+
 console.log("\n── Αποκλεισμός ──");
 {
   const block = await dimitris.client.from("blocks").insert({ blocker_id: dimitris.id, blocked_id: maria.id });

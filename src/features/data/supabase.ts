@@ -170,6 +170,19 @@ interface PlaceRow {
   notes: string | null;
 }
 
+function toPlace(r: PlaceRow): AccessiblePlace {
+  return {
+    id: r.id,
+    name: r.name,
+    category: r.category,
+    area: r.area,
+    address: r.address,
+    features: r.features,
+    verified: r.verified,
+    notes: r.notes ?? undefined,
+  };
+}
+
 // ─────────────────────────────────────────────────────────────
 // Βοηθητικά
 // ─────────────────────────────────────────────────────────────
@@ -542,15 +555,17 @@ export const supabaseData: DataService = {
   async listPlaces() {
     const { data, error } = await sb().from("places").select("*").order("name");
     if (error) fail("Οι χώροι δεν φορτώθηκαν.", error);
-    return ((data ?? []) as PlaceRow[]).map((r) => ({
-      id: r.id,
-      name: r.name,
-      category: r.category,
-      area: r.area,
-      address: r.address,
-      features: r.features,
-      verified: r.verified,
-      notes: r.notes ?? undefined,
-    }));
+    return ((data ?? []) as PlaceRow[]).map(toPlace);
   },
 };
+
+/**
+ * P2 · Χώροι που ταιριάζουν ΚΑΙ σε εμένα ΚΑΙ στον `otherUserId` (με τον οποίο έχω συνομιλία).
+ * Υπολογίζεται στη βάση (`places_for_pair`): οι ανάγκες του άλλου δεν φτάνουν ποτέ σε αυτόν τον client.
+ */
+export async function supabasePlacesForPair(otherUserId: string): Promise<AccessiblePlace[]> {
+  await requireUserId();
+  const { data, error } = await sb().rpc("places_for_pair", { other_user_id: otherUserId });
+  if (error) fail("Οι κοινοί χώροι δεν φορτώθηκαν.", error);
+  return ((data ?? []) as PlaceRow[]).map(toPlace);
+}

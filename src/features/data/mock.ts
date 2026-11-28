@@ -11,8 +11,10 @@
 
 import type { DataService } from "@/lib/contracts";
 import { DEMO_ACCESSIBILITY, DEMO_PLACES, DEMO_USERS } from "@/lib/demo-data";
+import { placeFitsNeeds } from "./place-matching";
 import type {
   AccessibilityProfile,
+  AccessiblePlace,
   Conversation,
   LiveEvent,
   Message,
@@ -263,6 +265,22 @@ export const mockData: DataService = {
     return DEMO_PLACES;
   },
 };
+
+/**
+ * P2 · Χώροι που ταιριάζουν ΚΑΙ σε εμένα ΚΑΙ στον `otherUserId`. Στο mock τα προφίλ είναι στον ίδιο browser,
+ * αλλά επιστρέφουμε ΜΟΝΟ τη λίστα, όπως η βάση: ποτέ τις ανάγκες του άλλου.
+ */
+export async function mockPlacesForPair(otherUserId: string): Promise<AccessiblePlace[]> {
+  const me = requireUserId();
+  const store = load();
+  const shared = store.conversations.some((c) => c.memberIds.includes(me) && c.memberIds.includes(otherUserId));
+  const blocked =
+    (store.blocked[me] ?? []).includes(otherUserId) || (store.blocked[otherUserId] ?? []).includes(me);
+  if (!shared || blocked) throw new Error("Ο χρήστης δεν είναι διαθέσιμος.");
+  const mine = store.accessibility[me]?.needs;
+  const theirs = store.accessibility[otherUserId]?.needs;
+  return DEMO_PLACES.filter((p) => placeFitsNeeds(p, mine) && placeFitsNeeds(p, theirs));
+}
 
 /** Για development: επαναφορά των demo δεδομένων. */
 export function resetMockStore() {
