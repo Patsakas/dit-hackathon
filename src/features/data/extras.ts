@@ -5,6 +5,7 @@
  */
 
 import type { AccessiblePlace } from "@/lib/types";
+import type { DatingProfile, IncomingLike, Intent, LikeResult, LikeState, NewPromptAnswer, PromptAnswer } from "./dating";
 
 export interface DataExtras {
   /** Χώροι που ταιριάζουν ΚΑΙ σε εμένα ΚΑΙ σε κάποιον με τον οποίο έχω συνομιλία. Ποτέ οι ανάγκες του. */
@@ -24,6 +25,25 @@ export interface DataExtras {
   deleteMyAccount(): Promise<void>;
   /** «Ανέφερε πρόβλημα στον χώρο» (π.χ. χαλασμένος ανελκυστήρας). Τη βλέπει μόνο η ομάδα. */
   reportPlaceProblem(placeId: string, description: string): Promise<void>;
+
+  // ── Γνωριμίες (βλ. dating.ts) ──
+  /** Πρόθεση και απαντήσεις ενός ατόμου. Η «οικειότητα» μόνο αν την έχουμε επιλέξει και οι δύο. */
+  getDatingProfile(userId: string): Promise<DatingProfile>;
+  /** Οι δικές μου, όλες (και η «οικειότητα», αν την έχω επιλέξει). */
+  getMyDatingProfile(): Promise<DatingProfile>;
+  saveMyIntents(intents: Intent[]): Promise<void>;
+  saveMyAnswer(answer: NewPromptAnswer): Promise<PromptAnswer>;
+  deleteMyAnswer(position: 1 | 2 | 3): Promise<void>;
+  /** Ανεβάζει την ηχογράφηση μιας απάντησης· επιστρέφει αναφορά για το `NewPromptAnswer.audioUrl`. */
+  uploadAnswerAudio(audio: Blob): Promise<string>;
+  /**
+   * Like σε απάντηση (ή στο προφίλ, χωρίς `answerId`), με προαιρετικό σχόλιο.
+   * Αν είναι αμοιβαίο → match: ανοίγει η συνομιλία και τα σχόλια γίνονται τα πρώτα μηνύματα.
+   */
+  sendLike(toUserId: string, options?: { answerId?: string; comment?: string }): Promise<LikeResult>;
+  getLikeState(userId: string): Promise<LikeState>;
+  /** «Σου έκαναν like»: όσα δεν έγιναν ακόμα match. */
+  listLikesForMe(): Promise<IncomingLike[]>;
 }
 
 export const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;

@@ -9,6 +9,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { InterestPicker } from "@/components/interest-picker";
+import { DatingEditor } from "./dating-editor";
 import { useAnnounce } from "@/components/ui/announcer";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -41,7 +43,7 @@ export function ProfileView() {
   const announce = useAnnounce();
   const [area, setArea] = useState(user?.area ?? "");
   const [bio, setBio] = useState(user?.bio ?? "");
-  const [interests, setInterests] = useState(user?.interests.join(", ") ?? "");
+  const [interests, setInterests] = useState<string[]>(user?.interests ?? []);
   const [note, setNote] = useState(user?.disabilityNote ?? "");
   const [visible, setVisible] = useState(user?.visibleInDiscover ?? false);
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -54,10 +56,7 @@ export function ProfileView() {
       await updateUser({
         area: area.trim() || undefined,
         bio: bio.trim() || undefined,
-        interests: interests
-          .split(",")
-          .map((i) => i.trim())
-          .filter(Boolean),
+        interests,
         disabilityNote: note.trim() || undefined,
         visibleInDiscover: visible,
       });
@@ -127,12 +126,7 @@ export function ProfileView() {
           autoComplete="address-level3"
         />
         <TextArea label="Λίγα λόγια για σένα" value={bio} onChange={(e) => setBio(e.target.value)} rows={3} />
-        <TextField
-          label="Ενδιαφέροντα"
-          hint="Χώρισέ τα με κόμμα, π.χ. Μουσική, Σινεμά"
-          value={interests}
-          onChange={(e) => setInterests(e.target.value)}
-        />
+        <InterestPicker value={interests} onChange={setInterests} />
         <TextArea
           label="Κάτι για μένα (προαιρετικό)"
           hint="Αν θέλεις, με δικά σου λόγια. Δεν είναι υποχρεωτικό και δεν χρειάζεται διάγνωση."
@@ -158,6 +152,8 @@ export function ProfileView() {
           {status === "saving" ? "Αποθήκευση…" : "Αποθήκευση"}
         </Button>
       </section>
+
+      <DatingEditor />
 
       <section aria-labelledby="account-title" className="flex flex-col gap-2">
         <SectionTitle id="account-title">Λογαριασμός</SectionTitle>

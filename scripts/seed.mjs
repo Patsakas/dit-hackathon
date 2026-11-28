@@ -7,6 +7,7 @@
 // Το SUPABASE_SECRET_KEY παρακάμπτει το RLS: χρησιμοποιείται ΜΟΝΟ εδώ, ποτέ στον browser.
 
 import { createClient } from "@supabase/supabase-js";
+import { DEMO_DATING } from "../src/features/data/dating-demo.ts";
 import { DEMO_ACCESSIBILITY, DEMO_PLACES, DEMO_USERS } from "../src/lib/demo-data.ts";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -78,6 +79,23 @@ for (const [index, user] of DEMO_USERS.entries()) {
     .from("demo_accounts")
     .upsert({ user_id: id, slug: user.id, email, sort_order: index });
   check(demoError, `demo λογαριασμός ${email}`);
+
+  // Γνωριμίες: πρόθεση και απαντήσεις (χωρίς ηχογραφήσεις: ακούγονται με TTS στη φωνή του χρήστη)
+  const dating = DEMO_DATING[user.id];
+  if (dating) {
+    const { error: intentsError } = await admin.from("user_intents").upsert({
+      user_id: id,
+      friendship: dating.intents.includes("friendship"),
+      relationship: dating.intents.includes("relationship"),
+      intimacy: dating.intents.includes("intimacy"),
+    });
+    check(intentsError, `πρόθεση ${email}`);
+    await admin.from("prompt_answers").delete().eq("user_id", id);
+    const { error: answersError } = await admin.from("prompt_answers").insert(
+      dating.answers.map((a) => ({ user_id: id, position: a.position, prompt_id: a.promptId, kind: a.kind, text: a.text })),
+    );
+    check(answersError, `απαντήσεις ${email}`);
+  }
 
   // Χωρίς δεδομένα αναπηρίας στο log
   console.log(`✓ ${user.displayName} (${email})`);

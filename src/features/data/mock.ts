@@ -11,6 +11,8 @@
 
 import type { DataService } from "@/lib/contracts";
 import { DEMO_ACCESSIBILITY, DEMO_PLACES, DEMO_USERS } from "@/lib/demo-data";
+import { checkAnswer, checkComment, type Intent, type PromptAnswer } from "./dating";
+import { DEMO_DATING } from "./dating-demo";
 import { checkAvatar, checkPlaceReport, type DataExtras } from "./extras";
 import { placeFitsNeeds } from "./place-matching";
 import type {
@@ -34,6 +36,10 @@ interface Store {
   reports: { by: string; userId: string; reason: string; at: string }[];
   /** Optional: δεν υπήρχε σε παλιότερα stores του localStorage. */
   placeReports?: { by: string; placeId: string; description: string; at: string }[];
+  /** Γνωριμίες (optional για τα παλιά stores· γεμίζουν από το DEMO_DATING). */
+  answers?: Record<string, PromptAnswer[]>;
+  intents?: Record<string, Intent[]>;
+  likes?: { from: string; to: string; answerId?: string; comment?: string; at: string }[];
 }
 
 type BusEvent =
@@ -48,13 +54,36 @@ function seed(): Store {
     messages: [],
     blocked: {},
     reports: [],
+    ...demoDating(),
   };
+}
+
+function demoDating(): Pick<Store, "answers" | "intents" | "likes"> {
+  const answers: Record<string, PromptAnswer[]> = {};
+  const intents: Record<string, Intent[]> = {};
+  for (const [userId, demo] of Object.entries(DEMO_DATING)) {
+    intents[userId] = demo.intents;
+    answers[userId] = demo.answers.map((a) => ({ ...a, id: `ans_${userId}_${a.position}`, userId }));
+  }
+  return { answers, intents, likes: [] };
+}
+
+/** Παλιό store χωρίς γνωριμίες → προσθήκη των demo απαντήσεων (χωρίς να χαθεί τίποτα άλλο). */
+function withDating(store: Store): Store {
+  if (store.answers && store.intents && store.likes) return store;
+  const demo = demoDating();
+  return { ...store, answers: store.answers ?? demo.answers, intents: store.intents ?? demo.intents, likes: store.likes ?? [] };
+}
+
+function hasMutualLike(store: Store, a: string, b: string) {
+  const likes = store.likes ?? [];
+  return likes.some((l) => l.from === a && l.to === b) && likes.some((l) => l.from === b && l.to === a);
 }
 
 function load(): Store {
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (raw) return JSON.parse(raw) as Store;
+    if (raw) return withDating(JSON.parse(raw) as Store);
   } catch {
     /* κατεστραμμένο store → νέο seed */
   }
@@ -184,6 +213,8 @@ export const mockData: DataService = {
     const id = conversationIdFor(me, otherUserId);
     let conv = store.conversations.find((c) => c.id === id);
     if (!conv) {
+      // Όπως στη βάση: συνομιλία ΜΟΝΟ μετά από αμοιβαίο like (match).
+      if (!hasMutualLike(store, me, otherUserId)) throw new Error("Δεν έχετε κάνει ακόμα match.");
       conv = { id, memberIds: [me, otherUserId] };
       store.conversations.push(conv);
       save(store);
@@ -313,6 +344,10 @@ export const mockExtras: DataExtras = {
     store.messages = store.messages.filter((m) => m.senderId !== me);
     store.reports = store.reports.filter((r) => r.by !== me);
     store.placeReports = (store.placeReports ?? []).filter((r) => r.by !== me);
+    store.likes = (store.likes ?? []).filter((l) => l.from !== me && l.to !== me);
+    if (store.answers) delete store.answers[me];
+    if (store.intents) delete store.intents[me];
+    store.conversations = store.conversations.filter((c) => !c.memberIds.includes(me));
     save(store);
     sessionStorage.removeItem(SESSION_KEY);
   },
@@ -326,6 +361,156 @@ export const mockExtras: DataExtras = {
       { by: me, placeId, description: description.trim(), at: new Date().toISOString() },
     ];
     save(store);
+  },
+
+  // ── Γνωριμίες: ίδιοι κανόνες με τη βάση (dating migration) ──
+  async getDatingProfile(userId) {
+    const me = requireUserId();
+    const store = load();
+    const mine = store.intents?.[me] ?? [];
+    const intents = (store.intents?.[userId] ?? []).filter(
+      (i) => i !== "intimacy" || userId === me || mine.includes("intimacy"),
+    );
+    return { intents, answers: store.answers?.[userId] ?? [] };
+  },
+
+  async getMyDatingProfile() {
+    const me = requireUserId();
+    const store = load();
+    return { intents: store.intents?.[me] ?? [], answers: store.answers?.[me] ?? [] };
+  },
+
+  async saveMyIntents(intents) {
+    const me = requireUserId();
+    const store = load();
+    store.intents = { ...store.intents, [me]: [...new Set(intents)] };
+    save(store);
+  },
+
+  async saveMyAnswer(answer) {
+    const me = requireUserId();
+    checkAnswer(answer);
+    const store = load();
+    const saved: PromptAnswer = {
+      id: `ans_${me}_${answer.position}`,
+      userId: me,
+      position: answer.position,
+      promptId: answer.promptId,
+      kind: answer.kind,
+      text: answer.text.trim(),
+      audioUrl: answer.kind === "voice" ? answer.audioUrl : undefined,
+    };
+    const others = (store.answers?.[me] ?? []).filter((a) => a.position !== answer.position && a.promptId !== answer.promptId);
+    store.answers = { ...store.answers, [me]: [...others, saved].sort((a, b) => a.position - b.position) };
+    save(store);
+    return saved;
+  },
+
+  async deleteMyAnswer(position) {
+    const me = requireUserId();
+    const store = load();
+    store.answers = { ...store.answers, [me]: (store.answers?.[me] ?? []).filter((a) => a.position !== position) };
+    save(store);
+  },
+
+  async uploadAnswerAudio(audio) {
+    requireUserId();
+    return new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error ?? new Error("Η ηχογράφηση δεν διαβάστηκε."));
+      reader.readAsDataURL(audio);
+    });
+  },
+
+  async sendLike(toUserId, options) {
+    const me = requireUserId();
+    checkComment(options?.comment);
+    const store = load();
+    if (toUserId === me) throw new Error("Δεν μπορείς να κάνεις like στον εαυτό σου.");
+    if ((store.blocked[toUserId] ?? []).includes(me) || (store.blocked[me] ?? []).includes(toUserId)) {
+      throw new Error("Ο χρήστης δεν είναι διαθέσιμος.");
+    }
+    const id = conversationIdFor(me, toUserId);
+    if (store.conversations.some((c) => c.id === id)) return { matched: true, conversationId: id };
+
+    const comment = options?.comment?.trim() || undefined;
+    const likes = (store.likes ?? []).filter((l) => !(l.from === me && l.to === toUserId));
+    const previous = (store.likes ?? []).find((l) => l.from === me && l.to === toUserId);
+    likes.push({
+      from: me,
+      to: toUserId,
+      answerId: options?.answerId ?? previous?.answerId,
+      comment: comment ?? previous?.comment,
+      at: previous?.at ?? new Date().toISOString(),
+    });
+    store.likes = likes;
+
+    if (!hasMutualLike(store, me, toUserId)) {
+      save(store);
+      return { matched: false };
+    }
+
+    // Match: νέα συνομιλία, με τα σχόλια των δύο ως πρώτα μηνύματα (με τη σειρά των likes).
+    store.conversations.push({ id, memberIds: [me, toUserId] });
+    const firsts = likes
+      .filter((l) => (l.from === me && l.to === toUserId) || (l.from === toUserId && l.to === me))
+      .filter((l) => l.comment)
+      .sort((a, b) => a.at.localeCompare(b.at))
+      .map((l, i): Message => ({
+        id: crypto.randomUUID(),
+        conversationId: id,
+        senderId: l.from,
+        createdAt: new Date(Date.now() + i).toISOString(),
+        kind: "text",
+        text: l.comment as string,
+      }));
+    store.messages.push(...firsts);
+    save(store);
+    firsts.forEach((message) => emit({ kind: "message", message }));
+    return { matched: true, conversationId: id };
+  },
+
+  async getLikeState(userId) {
+    const me = requireUserId();
+    const store = load();
+    const id = conversationIdFor(me, userId);
+    const theirs = (store.likes ?? []).find((l) => l.from === userId && l.to === me);
+    const answer = theirs?.answerId ? (store.answers?.[me] ?? []).find((a) => a.id === theirs.answerId) : undefined;
+    return {
+      iLiked: (store.likes ?? []).some((l) => l.from === me && l.to === userId),
+      conversationId: store.conversations.some((c) => c.id === id) ? id : null,
+      likedMe: theirs
+        ? {
+            answer: answer ? { promptId: answer.promptId, text: answer.text } : undefined,
+            comment: theirs.comment,
+            createdAt: theirs.at,
+          }
+        : null,
+    };
+  },
+
+  async listLikesForMe() {
+    const me = requireUserId();
+    const store = load();
+    return (store.likes ?? [])
+      .filter((l) => l.to === me)
+      .filter((l) => !store.conversations.some((c) => c.id === conversationIdFor(me, l.from)))
+      .filter((l) => !(store.blocked[me] ?? []).includes(l.from) && !(store.blocked[l.from] ?? []).includes(me))
+      .sort((a, b) => b.at.localeCompare(a.at))
+      .flatMap((l) => {
+        const from = store.profiles[l.from];
+        if (!from) return [];
+        const answer = l.answerId ? (store.answers?.[me] ?? []).find((a) => a.id === l.answerId) : undefined;
+        return [
+          {
+            from,
+            answer: answer ? { promptId: answer.promptId, text: answer.text } : undefined,
+            comment: l.comment,
+            createdAt: l.at,
+          },
+        ];
+      });
   },
 };
 

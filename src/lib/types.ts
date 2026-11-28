@@ -166,8 +166,22 @@ export interface LiveDeliveryOptions {
 // ─────────────────────────────────────────────────────────────
 
 export type LiveEvent =
-  /** Ομιλία → ζωντανοί υπότιτλοι (partial όσο μιλάει, final στο τέλος της φράσης). */
-  | { type: "caption"; senderId: string; text: string; final: boolean; at: number }
+  /**
+   * Ομιλία → ζωντανοί υπότιτλοι (partial όσο μιλάει, final στο τέλος της φράσης).
+   * Νοηματική (`via: "sign"`): partial = τα νοήματα που αναγνωρίστηκαν («ΕΓΩ · ΘΕΛΩ»),
+   * final = η πρόταση που ενέκρινε ο χρήστης. Βλ. docs/communication-contract.md §3.7.
+   */
+  | {
+      type: "caption";
+      senderId: string;
+      text: string;
+      final: boolean;
+      at: number;
+      /** Πώς παράχθηκε. Default "voice". */
+      via?: "voice" | "sign";
+      /** Τα νοήματα (glosses) με κεφαλαία, μόνο για `via: "sign"`. */
+      gloss?: string[];
+    }
   /** Πληκτρολόγηση → εκφώνηση στον άλλον. */
   | { type: "typed"; senderId: string; text: string; at: number }
   /** «Η Μαρία γράφει…» */

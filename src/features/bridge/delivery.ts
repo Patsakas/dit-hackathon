@@ -93,7 +93,8 @@ export function planLiveDelivery(
         ...quiet,
         // Από απόσταση: όποιος θέλει ήχο ακούει τη φράση με TTS (στο MVP δεν μεταδίδουμε ροή ήχου).
         // Στο ίδιο τραπέζι: ακούει ήδη την αληθινή φωνή, οπότε ούτε TTS ούτε aria-live (θα ήταν διπλό).
-        speak: hearsVoice && !options.colocated,
+        // ΕΚΤΟΣ από τη νοηματική: τα νοήματα δεν ακούγονται, οπότε η πρόταση εκφωνείται και στο ίδιο τραπέζι.
+        speak: hearsVoice && (!options.colocated || event.via === "sign"),
         // Όποιος δεν ακούει (Κωφός, κωφοτυφλός με braille): ανακοίνωση του τελικού κειμένου.
         announce: !hearsVoice,
         easyRead: prefs.easyRead,

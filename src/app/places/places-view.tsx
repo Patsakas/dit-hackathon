@@ -9,6 +9,7 @@
  */
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   data,
@@ -55,7 +56,9 @@ export function PlacesView() {
   const [places, setPlaces] = useState<AccessiblePlace[] | null>(null);
   const [profile, setProfile] = useState<AccessibilityProfile | null>(null);
   const [partners, setPartners] = useState<PublicProfile[]>([]);
-  const [filter, setFilter] = useState<Filter>("all");
+  // `/places?with=<userId>` (από το προφίλ ατόμου): ανοίγει κατευθείαν στο «Σε εμένα και …».
+  const withId = useSearchParams().get("with");
+  const [filter, setFilter] = useState<Filter>(withId ? `pair:${withId}` : "all");
   const [pairPlaces, setPairPlaces] = useState<{ partnerId: string; places: AccessiblePlace[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);

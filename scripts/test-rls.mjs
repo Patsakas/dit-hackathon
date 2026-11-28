@@ -85,10 +85,29 @@ console.log("\n── Προφίλ ──");
 console.log("\n── Συνομιλίες & μηνύματα ──");
 let conversationId;
 {
+  const early = await maria.client.rpc("get_or_create_conversation", { other_user_id: dimitris.id });
+  expect("Χωρίς match: ΔΕΝ ανοίγει συνομιλία", Boolean(early.error));
+
+  const likeA = await maria.client.rpc("send_like", { to_user: dimitris.id, comment: "RLS test: like" });
+  expect("Like της Μαρίας: ακόμα χωρίς match", likeA.data?.matched === false, JSON.stringify(likeA.error ?? likeA.data));
+  const direct = await maria.client.from("likes").select("*");
+  expect("Τα likes δεν διαβάζονται απευθείας", Boolean(direct.error) || direct.data.length === 0);
+  const nosy = await nikos.client.rpc("like_state", { other: maria.id });
+  expect("Ο Νίκος δεν βλέπει likes άλλων", !nosy.data?.liked_me, JSON.stringify(nosy.data));
+
+  const likeB = await dimitris.client.rpc("send_like", { to_user: maria.id });
+  expect("Αμοιβαίο like → match + συνομιλία", likeB.data?.matched === true && Boolean(likeB.data?.conversation_id), JSON.stringify(likeB.error ?? likeB.data));
+  conversationId = likeB.data?.conversation_id;
+  const first = await dimitris.client.from("messages").select("sender_id, text").eq("conversation_id", conversationId);
+  expect(
+    "Το σχόλιο του like είναι το πρώτο μήνυμα, με αποστολέα τη Μαρία",
+    first.data?.length === 1 && first.data[0].sender_id === maria.id,
+    JSON.stringify(first.error ?? first.data),
+  );
+
   const a = await maria.client.rpc("get_or_create_conversation", { other_user_id: dimitris.id });
   const b = await dimitris.client.rpc("get_or_create_conversation", { other_user_id: maria.id });
-  conversationId = a.data;
-  expect("Ένα μοναδικό conversation ανά ζεύγος", Boolean(a.data) && a.data === b.data, JSON.stringify(a.error ?? b.error));
+  expect("Ένα μοναδικό conversation ανά ζεύγος", a.data === conversationId && b.data === conversationId, JSON.stringify(a.error ?? b.error));
 
   const sent = await maria.client
     .from("messages")
@@ -156,9 +175,13 @@ console.log("\n── Αποκλεισμός ──");
   await dimitris.client.from("blocks").delete().eq("blocked_id", maria.id); // επαναφορά για το demo
 }
 
-if (secretKey && createdMessageIds.length > 0) {
+// Επαναφορά: το demo πρέπει να ξεκινά «χωρίς match» (σβήνει τη συνομιλία και τα likes του τεστ).
+if (secretKey) {
   const admin = createClient(url, secretKey, { auth: { persistSession: false } });
-  await admin.from("messages").delete().in("id", createdMessageIds);
+  if (conversationId) await admin.from("conversations").delete().eq("id", conversationId);
+  await admin.from("likes").delete().in("from_id", [maria.id, dimitris.id]).in("to_id", [maria.id, dimitris.id]);
+} else {
+  console.log("\n(Χωρίς SUPABASE_SECRET_KEY: τρέξε scripts/reset-demo.mjs για να καθαρίσει το match του τεστ.)");
 }
 
 const failed = results.filter((ok) => !ok).length;

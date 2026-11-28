@@ -10,6 +10,14 @@
 
 import { createClient, type RealtimeChannel, type SupabaseClient } from "@supabase/supabase-js";
 import type { DataService } from "@/lib/contracts";
+import {
+  checkAnswer,
+  checkComment,
+  type Intent,
+  type LikeState,
+  type PromptAnswer,
+  type PromptId,
+} from "./dating";
 import { checkAvatar, checkPlaceReport, type DataExtras } from "./extras";
 import type {
   AccessibilityProfile,
@@ -267,6 +275,40 @@ async function loadConversations(onlyIds?: string[]): Promise<Conversation[]> {
 /** Live rooms που κλείνουν: ένα νέο join στο ίδιο room περιμένει πρώτα να κλείσει το παλιό κανάλι
  * (το supabase-js θα επέστρεφε αλλιώς το ίδιο, μισοκλεισμένο κανάλι, π.χ. στο React StrictMode). */
 const closingLiveRooms = new Map<string, Promise<unknown>>();
+
+const PROMPT_AUDIO_BUCKET = "prompt-audio";
+const INTENT_ORDER: Intent[] = ["friendship", "relationship", "intimacy"];
+
+interface AnswerRow {
+  id: string;
+  user_id: string;
+  position: 1 | 2 | 3;
+  prompt_id: PromptId;
+  kind: "text" | "voice";
+  text: string;
+  audio_path: string | null;
+}
+
+const ANSWER_COLUMNS = "id, user_id, position, prompt_id, kind, text, audio_path";
+
+/** Γραμμές → PromptAnswer, με την ηχογράφηση ΗΔΗ υπογεγραμμένη. Αν η υπογραφή αποτύχει: μόνο κείμενο (TTS). */
+async function toAnswers(rows: AnswerRow[]): Promise<PromptAnswer[]> {
+  const paths = rows.map((r) => r.audio_path).filter((p): p is string => Boolean(p));
+  const signed = new Map<string, string>();
+  if (paths.length > 0) {
+    const { data } = await sb().storage.from(PROMPT_AUDIO_BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS);
+    for (const item of data ?? []) if (item.path && item.signedUrl && !item.error) signed.set(item.path, item.signedUrl);
+  }
+  return rows.map((r) => ({
+    id: r.id,
+    userId: r.user_id,
+    position: r.position,
+    promptId: r.prompt_id,
+    kind: r.kind,
+    text: r.text,
+    audioUrl: r.audio_path ? signed.get(r.audio_path) : undefined,
+  }));
+}
 
 function audioExtension(mimeType: string): string {
   if (mimeType === "audio/mp4") return "m4a";
@@ -632,6 +674,155 @@ export const supabaseExtras: DataExtras = {
       .from("place_reports")
       .insert({ place_id: placeId, reporter_id: me, description: description.trim() });
     if (error) fail("Η αναφορά δεν στάλθηκε. Δοκίμασε ξανά.", error);
+  },
+
+  // ── Γνωριμίες ──
+  async getDatingProfile(userId) {
+    await requireUserId();
+    if (!UUID_RE.test(userId)) return { intents: [], answers: [] };
+    const [intents, answers] = await Promise.all([
+      sb().rpc("intents_of", { other: userId }),
+      sb().from("prompt_answers").select(ANSWER_COLUMNS).eq("user_id", userId).order("position"),
+    ]);
+    if (intents.error || answers.error) fail("Το προφίλ δεν φορτώθηκε.", intents.error ?? answers.error);
+    return { intents: (intents.data ?? []) as Intent[], answers: await toAnswers((answers.data ?? []) as AnswerRow[]) };
+  },
+
+  async getMyDatingProfile() {
+    const me = await requireUserId();
+    const [intents, answers] = await Promise.all([
+      sb().from("user_intents").select("friendship, relationship, intimacy").eq("user_id", me).maybeSingle(),
+      sb().from("prompt_answers").select(ANSWER_COLUMNS).eq("user_id", me).order("position"),
+    ]);
+    if (intents.error || answers.error) fail("Το προφίλ δεν φορτώθηκε.", intents.error ?? answers.error);
+    const row = intents.data as { friendship: boolean; relationship: boolean; intimacy: boolean } | null;
+    const list: Intent[] = row ? INTENT_ORDER.filter((i) => row[i]) : [];
+    return { intents: list, answers: await toAnswers((answers.data ?? []) as AnswerRow[]) };
+  },
+
+  async saveMyIntents(intents) {
+    const me = await requireUserId();
+    const { error } = await sb()
+      .from("user_intents")
+      .upsert({
+        user_id: me,
+        friendship: intents.includes("friendship"),
+        relationship: intents.includes("relationship"),
+        intimacy: intents.includes("intimacy"),
+        updated_at: new Date().toISOString(),
+      });
+    if (error) fail("Η πρόθεση δεν αποθηκεύτηκε. Δοκίμασε ξανά.", error);
+  },
+
+  async saveMyAnswer(answer) {
+    const me = await requireUserId();
+    checkAnswer(answer);
+    const audioPath = answer.kind === "voice" && answer.audioUrl?.startsWith(`${me}/`) ? answer.audioUrl : null;
+    // Αν η ίδια ερώτηση ήταν σε άλλη θέση, φεύγει από εκεί (μία απάντηση ανά ερώτηση).
+    await sb().from("prompt_answers").delete().eq("user_id", me).eq("prompt_id", answer.promptId).neq("position", answer.position);
+    const { data, error } = await sb()
+      .from("prompt_answers")
+      .upsert(
+        {
+          user_id: me,
+          position: answer.position,
+          prompt_id: answer.promptId,
+          kind: answer.kind,
+          text: answer.text.trim(),
+          audio_path: audioPath,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id,position" },
+      )
+      .select(ANSWER_COLUMNS)
+      .single();
+    if (error || !data) fail("Η απάντηση δεν αποθηκεύτηκε. Δοκίμασε ξανά.", error);
+    const [saved] = await toAnswers([data as AnswerRow]);
+    return saved;
+  },
+
+  async deleteMyAnswer(position) {
+    const me = await requireUserId();
+    const { data } = await sb().from("prompt_answers").select("audio_path").eq("user_id", me).eq("position", position).maybeSingle();
+    const { error } = await sb().from("prompt_answers").delete().eq("user_id", me).eq("position", position);
+    if (error) fail("Η απάντηση δεν σβήστηκε. Δοκίμασε ξανά.", error);
+    const audio = (data as { audio_path: string | null } | null)?.audio_path;
+    if (audio) await sb().storage.from(PROMPT_AUDIO_BUCKET).remove([audio]);
+  },
+
+  async uploadAnswerAudio(audio) {
+    const me = await requireUserId();
+    const contentType = (audio.type || "audio/webm").split(";")[0].trim();
+    const path = `${me}/${crypto.randomUUID()}.${audioExtension(contentType)}`;
+    const { error } = await sb().storage.from(PROMPT_AUDIO_BUCKET).upload(path, audio, { contentType, upsert: false });
+    if (error) fail("Η ηχογράφηση δεν ανέβηκε. Η απάντηση θα αποθηκευτεί μόνο ως κείμενο.", error);
+    return path;
+  },
+
+  async sendLike(toUserId, options) {
+    await requireUserId();
+    checkComment(options?.comment);
+    const { data, error } = await sb().rpc("send_like", {
+      to_user: toUserId,
+      answer: options?.answerId ?? null,
+      comment: options?.comment?.trim() || null,
+    });
+    if (error || !data) fail("Το like δεν στάλθηκε. Δοκίμασε ξανά.", error);
+    const result = data as { matched: boolean; conversation_id?: string };
+    return { matched: result.matched, conversationId: result.conversation_id ?? undefined };
+  },
+
+  async getLikeState(userId) {
+    await requireUserId();
+    const empty: LikeState = { iLiked: false, likedMe: null, conversationId: null };
+    if (!UUID_RE.test(userId)) return empty;
+    const { data, error } = await sb().rpc("like_state", { other: userId });
+    if (error) fail("Η κατάσταση γνωριμίας δεν φορτώθηκε.", error);
+    if (!data) return empty;
+    const row = data as {
+      i_liked: boolean;
+      liked_me: { prompt_id: PromptId | null; answer_text: string | null; comment: string | null; created_at: string } | null;
+      conversation_id: string | null;
+    };
+    return {
+      iLiked: row.i_liked,
+      conversationId: row.conversation_id,
+      likedMe: row.liked_me
+        ? {
+            answer: row.liked_me.prompt_id && row.liked_me.answer_text
+              ? { promptId: row.liked_me.prompt_id, text: row.liked_me.answer_text }
+              : undefined,
+            comment: row.liked_me.comment ?? undefined,
+            createdAt: row.liked_me.created_at,
+          }
+        : null,
+    };
+  },
+
+  async listLikesForMe() {
+    await requireUserId();
+    const { data, error } = await sb().rpc("list_likes_for_me");
+    if (error) fail("Τα likes δεν φορτώθηκαν.", error);
+    const rows = (data ?? []) as {
+      from_id: string;
+      prompt_id: PromptId | null;
+      answer_text: string | null;
+      comment: string | null;
+      created_at: string;
+    }[];
+    const profiles = await Promise.all(rows.map((r) => fetchProfile(r.from_id)));
+    return rows.flatMap((r, i) => {
+      const from = profiles[i];
+      if (!from) return [];
+      return [
+        {
+          from,
+          answer: r.prompt_id && r.answer_text ? { promptId: r.prompt_id, text: r.answer_text } : undefined,
+          comment: r.comment ?? undefined,
+          createdAt: r.created_at,
+        },
+      ];
+    });
   },
 };
 

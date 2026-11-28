@@ -56,7 +56,7 @@ export interface LiveScenario {
   id: string;
   from: PersonaId;
   to: PersonaId;
-  event: "caption-partial" | "caption-final" | "typed" | "typing" | "presence";
+  event: "caption-partial" | "caption-final" | "typed" | "typing" | "presence" | "sign-partial" | "sign-final";
   colocated?: boolean;
   expect: Partial<LiveDeliveryPlan>;
   why: string;
@@ -251,5 +251,26 @@ export const LIVE_SCENARIOS: LiveScenario[] = [
     id: "L14", from: "nikos", to: "dimitris", event: "presence",
     expect: { show: true, announce: true, speak: false },
     why: "«Ο Νίκος μπήκε στη συζήτηση».",
+  },
+  // ── Νοηματική (ΕΝΓ) από την κάμερα: §3.7 ──
+  {
+    id: "L15", from: "nikos", to: "dimitris", event: "sign-final",
+    expect: { speak: true, announce: false },
+    why: "Ο Κωφός κάνει νοήματα → ο τυφλός ακούει την πρόταση που ενέκρινε.",
+  },
+  {
+    id: "L16", from: "nikos", to: "maria", event: "sign-final",
+    expect: { speak: false, announce: true },
+    why: "Νοηματική → η μη ομιλούσα διαβάζει την πρόταση.",
+  },
+  {
+    id: "L17", from: "nikos", to: "dimitris", event: "sign-final", colocated: true,
+    expect: { speak: true, announce: false },
+    why: "Στο ίδιο τραπέζι τα νοήματα ΔΕΝ ακούγονται: η πρόταση εκφωνείται (αντίθετα με το L9).",
+  },
+  {
+    id: "L18", from: "nikos", to: "dimitris", event: "sign-partial",
+    expect: { show: true, speak: false, announce: false },
+    why: "Νοήματα σε εξέλιξη: μόνο οπτικά, ποτέ TTS ή aria-live.",
   },
 ];

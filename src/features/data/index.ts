@@ -18,7 +18,36 @@ export const data: DataService = hasSupabaseEnv ? supabaseData : mockData;
  *   placesForPair · getAuthHeaders · uploadAvatar · deleteMyAccount · reportPlaceProblem
  */
 const extras: DataExtras = hasSupabaseEnv ? supabaseExtras : mockExtras;
-export const { placesForPair, getAuthHeaders, uploadAvatar, deleteMyAccount, reportPlaceProblem } = extras;
+export const {
+  placesForPair,
+  getAuthHeaders,
+  uploadAvatar,
+  deleteMyAccount,
+  reportPlaceProblem,
+  getDatingProfile,
+  getMyDatingProfile,
+  saveMyIntents,
+  saveMyAnswer,
+  deleteMyAnswer,
+  uploadAnswerAudio,
+  sendLike,
+  getLikeState,
+  listLikesForMe,
+} = extras;
 
 export { AVATAR_MAX_BYTES, AVATAR_TYPES, type DataExtras } from "./extras";
 export { placeFitsNeeds, requiredFeatures, type PlaceFeature } from "./place-matching";
+export {
+  INTENTS,
+  MAX_ANSWERS,
+  PROMPT_IDS,
+  PROMPTS,
+  type DatingProfile,
+  type IncomingLike,
+  type Intent,
+  type LikeResult,
+  type LikeState,
+  type NewPromptAnswer,
+  type PromptAnswer,
+  type PromptId,
+} from "./dating";

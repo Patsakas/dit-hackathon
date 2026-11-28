@@ -10,6 +10,7 @@
     "check:contract": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-contract.mjs"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "^1.2.3",
     "@supabase/supabase-js": "^2.119.2",
     "next": "16.4.6",
     "react": "19.3.0",

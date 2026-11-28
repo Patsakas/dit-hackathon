@@ -71,6 +71,8 @@ for (const s of LIVE_SCENARIOS) {
     typed: { ...base, type: "typed", text: "Γεια σου!" },
     typing: { ...base, type: "typing" },
     presence: { ...base, type: "presence", status: "joined" },
+    "sign-partial": { ...base, type: "caption", via: "sign", gloss: ["ΕΓΩ", "ΘΕΛΩ"], text: "ΕΓΩ · ΘΕΛΩ", final: false },
+    "sign-final": { ...base, type: "caption", via: "sign", gloss: ["ΕΓΩ", "ΘΕΛΩ", "ΚΑΦΕ"], text: "Θέλω καφέ.", final: true },
   }[s.event];
   const plan = planLiveDelivery(event, recipient.profile, sender.user, { colocated: Boolean(s.colocated) });
   report(s.id, s.from, s.to, diff(plan, s.expect), s.why);
