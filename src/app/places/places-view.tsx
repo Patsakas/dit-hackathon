@@ -9,8 +9,15 @@
  */
 
 import Link from "next/link";
-import { useEffect, useId, useMemo, useState } from "react";
-import { data, placeFitsNeeds, placesForPair, requiredFeatures, type PlaceFeature } from "@/features/data";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  data,
+  placeFitsNeeds,
+  placesForPair,
+  reportPlaceProblem,
+  requiredFeatures,
+  type PlaceFeature,
+} from "@/features/data";
 import type { AccessibilityProfile, AccessiblePlace, PublicProfile } from "@/lib/types";
 
 /** Με τη σειρά της αλυσίδας: μπαίνω → κινούμαι → εξυπηρετούμαι → τουαλέτα. */
@@ -250,6 +257,131 @@ function PlaceCard({ place }: { place: AccessiblePlace }) {
       </section>
 
       {place.notes ? <p>{place.notes}</p> : null}
+
+      <ReportProblem place={place} />
     </article>
+  );
+}
+
+const buttonClass =
+  "min-h-11 self-start rounded-xl border-2 border-current px-4 font-semibold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600";
+
+/**
+ * «Ανέφερε πρόβλημα στον χώρο» (προσωρινά εμπόδια: χαλασμένος ανελκυστήρας, έργα).
+ * Πάτημα → φόρμα (όχι αυτόματη αποστολή). Το κουμπί αποστολής λέει ΑΚΡΙΒΩΣ τι θα γίνει.
+ * Άδειο πεδίο: το κουμπί μένει ενεργό και, αν πατηθεί, λέει τι λείπει και φέρνει το focus στο πεδίο.
+ */
+function ReportProblem({ place }: { place: AccessiblePlace }) {
+  const fieldId = useId();
+  const hintId = useId();
+  const errorId = useId();
+  const field = useRef<HTMLTextAreaElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+
+  useEffect(() => {
+    if (open) field.current?.focus();
+  }, [open]);
+
+  async function submit(e: React.SubmitEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (sending) return;
+    if (!text.trim()) {
+      setError("Γράψε τι πρόβλημα βρήκες για να στείλεις την αναφορά.");
+      field.current?.focus();
+      return;
+    }
+    setSending(true);
+    setError(null);
+    try {
+      await reportPlaceProblem(place.id, text);
+      setSent(true);
+      setOpen(false);
+      setText("");
+      requestAnimationFrame(() => opener.current?.focus()); // η φόρμα κλείνει: το focus δεν χάνεται
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "";
+      setError(
+        message.startsWith("Δεν υπάρχει συνδεδεμένος")
+          ? "Συνδέσου για να στείλεις αναφορά."
+          : message || "Η αναφορά δεν στάλθηκε. Δοκίμασε ξανά.",
+      );
+      field.current?.focus();
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {/* Μένει στο DOM για να ανακοινωθεί η επιτυχία χωρίς μετακίνηση focus. */}
+      <output className="block">
+        {sent ? "Ευχαριστούμε. Η αναφορά στάλθηκε στην ομάδα του UNIFY, που θα ξαναελέγξει τον χώρο." : ""}
+      </output>
+
+      {!open ? (
+        <button
+          ref={opener}
+          type="button"
+          aria-expanded={false}
+          onClick={() => {
+            setSent(false);
+            setOpen(true);
+          }}
+          className={buttonClass}
+        >
+          Ανέφερε πρόβλημα στον χώρο
+          <span className="sr-only"> {place.name}</span>
+        </button>
+      ) : (
+        <form onSubmit={submit} noValidate className="flex flex-col gap-2 rounded-xl border-2 border-current p-4">
+          <label htmlFor={fieldId} className="font-semibold">
+            Τι πρόβλημα βρήκες στον χώρο {place.name};
+          </label>
+          <p id={hintId}>
+            Π.χ. «Ο ανελκυστήρας δεν λειτουργεί» ή «Έργα μπροστά στην είσοδο». Η αναφορά φτάνει μόνο στην ομάδα του
+            UNIFY. Δεν εμφανίζεται δημόσια.
+          </p>
+          <textarea
+            ref={field}
+            id={fieldId}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            maxLength={1000}
+            rows={4}
+            aria-describedby={error ? `${hintId} ${errorId}` : hintId}
+            aria-invalid={error ? true : undefined}
+            className="rounded-xl border-2 border-current bg-transparent p-3 text-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600"
+          />
+          {error ? (
+            <p id={errorId} className="font-semibold">
+              <span aria-hidden="true">⚠ </span>
+              {error}
+            </p>
+          ) : null}
+          <div className="flex flex-wrap gap-3">
+            <button type="submit" aria-busy={sending || undefined} className={buttonClass}>
+              {sending ? "Αποστολή…" : `Στείλε την αναφορά για τον χώρο ${place.name}`}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                setError(null);
+                // Το focus επιστρέφει στο κουμπί που άνοιξε τη φόρμα.
+                requestAnimationFrame(() => opener.current?.focus());
+              }}
+              className={buttonClass}
+            >
+              Άκυρο
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
   );
 }

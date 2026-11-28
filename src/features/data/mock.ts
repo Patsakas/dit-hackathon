@@ -11,10 +11,10 @@
 
 import type { DataService } from "@/lib/contracts";
 import { DEMO_ACCESSIBILITY, DEMO_PLACES, DEMO_USERS } from "@/lib/demo-data";
+import { checkAvatar, checkPlaceReport, type DataExtras } from "./extras";
 import { placeFitsNeeds } from "./place-matching";
 import type {
   AccessibilityProfile,
-  AccessiblePlace,
   Conversation,
   LiveEvent,
   Message,
@@ -32,6 +32,8 @@ interface Store {
   messages: Message[];
   blocked: Record<string, string[]>;
   reports: { by: string; userId: string; reason: string; at: string }[];
+  /** Optional: δεν υπήρχε σε παλιότερα stores του localStorage. */
+  placeReports?: { by: string; placeId: string; description: string; at: string }[];
 }
 
 type BusEvent =
@@ -266,21 +268,60 @@ export const mockData: DataService = {
   },
 };
 
-/**
- * P2 · Χώροι που ταιριάζουν ΚΑΙ σε εμένα ΚΑΙ στον `otherUserId`. Στο mock τα προφίλ είναι στον ίδιο browser,
- * αλλά επιστρέφουμε ΜΟΝΟ τη λίστα, όπως η βάση: ποτέ τις ανάγκες του άλλου.
- */
-export async function mockPlacesForPair(otherUserId: string): Promise<AccessiblePlace[]> {
-  const me = requireUserId();
-  const store = load();
-  const shared = store.conversations.some((c) => c.memberIds.includes(me) && c.memberIds.includes(otherUserId));
-  const blocked =
-    (store.blocked[me] ?? []).includes(otherUserId) || (store.blocked[otherUserId] ?? []).includes(me);
-  if (!shared || blocked) throw new Error("Ο χρήστης δεν είναι διαθέσιμος.");
-  const mine = store.accessibility[me]?.needs;
-  const theirs = store.accessibility[otherUserId]?.needs;
-  return DEMO_PLACES.filter((p) => placeFitsNeeds(p, mine) && placeFitsNeeds(p, theirs));
-}
+/** Ό,τι δεν είναι (ακόμα) στο `DataService`. Βλ. extras.ts. */
+export const mockExtras: DataExtras = {
+  /** Στο mock τα προφίλ είναι στον ίδιο browser, αλλά επιστρέφουμε ΜΟΝΟ τη λίστα, όπως η βάση. */
+  async placesForPair(otherUserId) {
+    const me = requireUserId();
+    const store = load();
+    const shared = store.conversations.some((c) => c.memberIds.includes(me) && c.memberIds.includes(otherUserId));
+    const blocked =
+      (store.blocked[me] ?? []).includes(otherUserId) || (store.blocked[otherUserId] ?? []).includes(me);
+    if (!shared || blocked) throw new Error("Ο χρήστης δεν είναι διαθέσιμος.");
+    const mine = store.accessibility[me]?.needs;
+    const theirs = store.accessibility[otherUserId]?.needs;
+    return DEMO_PLACES.filter((p) => placeFitsNeeds(p, mine) && placeFitsNeeds(p, theirs));
+  },
+
+  async getAuthHeaders() {
+    return {}; // ο server, χωρίς Supabase, δέχεται τον demo χρήστη
+  },
+
+  async uploadAvatar(image) {
+    requireUserId();
+    checkAvatar(image);
+    return new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error ?? new Error("Η φωτογραφία δεν διαβάστηκε."));
+      reader.readAsDataURL(image);
+    });
+  },
+
+  async deleteMyAccount() {
+    const me = requireUserId();
+    const store = load();
+    delete store.profiles[me];
+    delete store.accessibility[me];
+    delete store.blocked[me];
+    store.messages = store.messages.filter((m) => m.senderId !== me);
+    store.reports = store.reports.filter((r) => r.by !== me);
+    store.placeReports = (store.placeReports ?? []).filter((r) => r.by !== me);
+    save(store);
+    sessionStorage.removeItem(SESSION_KEY);
+  },
+
+  async reportPlaceProblem(placeId, description) {
+    const me = requireUserId();
+    checkPlaceReport(description);
+    const store = load();
+    store.placeReports = [
+      ...(store.placeReports ?? []),
+      { by: me, placeId, description: description.trim(), at: new Date().toISOString() },
+    ];
+    save(store);
+  },
+};
 
 /** Για development: επαναφορά των demo δεδομένων. */
 export function resetMockStore() {

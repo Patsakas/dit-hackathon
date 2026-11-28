@@ -7,27 +7,18 @@
  */
 
 import type { DataService } from "@/lib/contracts";
-import type { AccessiblePlace } from "@/lib/types";
-import { mockData, mockPlacesForPair } from "./mock";
-import { hasSupabaseEnv, supabaseAuthHeaders, supabaseData, supabasePlacesForPair } from "./supabase";
+import type { DataExtras } from "./extras";
+import { mockData, mockExtras } from "./mock";
+import { hasSupabaseEnv, supabaseData, supabaseExtras } from "./supabase";
 
 export const data: DataService = hasSupabaseEnv ? supabaseData : mockData;
 
 /**
- * P2 · «Ταιριάζει και στους δύο»: χώροι κατάλληλοι για εμένα ΚΑΙ για κάποιον με τον οποίο έχω συνομιλία,
- * χωρίς να αποκαλύπτονται οι ανάγκες του. Εκτός `DataService` μέχρι να συμφωνήσει η ομάδα να μπει στο contract.
+ * Λειτουργίες εκτός `DataService` (μέχρι να συμφωνήσει η ομάδα να μπουν στο contract). Βλ. extras.ts.
+ *   placesForPair · getAuthHeaders · uploadAvatar · deleteMyAccount · reportPlaceProblem
  */
-export const placesForPair: (otherUserId: string) => Promise<AccessiblePlace[]> = hasSupabaseEnv
-  ? supabasePlacesForPair
-  : mockPlacesForPair;
+const extras: DataExtras = hasSupabaseEnv ? supabaseExtras : mockExtras;
+export const { placesForPair, getAuthHeaders, uploadAvatar, deleteMyAccount, reportPlaceProblem } = extras;
 
+export { AVATAR_MAX_BYTES, AVATAR_TYPES, type DataExtras } from "./extras";
 export { placeFitsNeeds, requiredFeatures, type PlaceFeature } from "./place-matching";
-
-/**
- * Headers για fetch προς τα δικά μας API routes (π.χ. `/api/ai/*`), ώστε ο server να ξέρει ποιος ρωτάει
- * (`getRequestUserId` στο `@/features/data/server`). Στο mock: κενό (ο server δέχεται τον demo χρήστη).
- *   fetch(url, { headers: { ...(await getAuthHeaders()), "Content-Type": "application/json" }, ... })
- */
-export const getAuthHeaders: () => Promise<Record<string, string>> = hasSupabaseEnv
-  ? supabaseAuthHeaders
-  : async () => ({});

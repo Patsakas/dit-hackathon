@@ -10,6 +10,7 @@
 
 import { createClient, type RealtimeChannel, type SupabaseClient } from "@supabase/supabase-js";
 import type { DataService } from "@/lib/contracts";
+import { checkAvatar, checkPlaceReport, type DataExtras } from "./extras";
 import type {
   AccessibilityProfile,
   AccessiblePlace,
@@ -30,6 +31,7 @@ export const hasSupabaseEnv = Boolean(SUPABASE_URL && SUPABASE_KEY);
 /** Διάρκεια των signed URLs για τις ηχογραφήσεις. Ξαναϋπογράφονται σε κάθε ανάγνωση. */
 const SIGNED_URL_SECONDS = 60 * 60;
 const VOICE_BUCKET = "voice-messages";
+const AVATAR_BUCKET = "avatars";
 
 let client: SupabaseClient | null = null;
 
@@ -319,7 +321,9 @@ export const supabaseData: DataService = {
       .select(PROFILE_COLUMNS)
       .single();
     if (error || !data) fail("Το προφίλ δεν αποθηκεύτηκε.", error);
-    return toProfile(data as ProfileRow);
+    const row = data as ProfileRow;
+    if ("avatarUrl" in patch) await cleanupOldAvatars(me, row.avatar_url).catch(() => undefined);
+    return toProfile(row);
   },
 
   async getMyAccessibilityProfile() {
@@ -559,20 +563,70 @@ export const supabaseData: DataService = {
   },
 };
 
-/**
- * P2 · Χώροι που ταιριάζουν ΚΑΙ σε εμένα ΚΑΙ στον `otherUserId` (με τον οποίο έχω συνομιλία).
- * Υπολογίζεται στη βάση (`places_for_pair`): οι ανάγκες του άλλου δεν φτάνουν ποτέ σε αυτόν τον client.
- */
-export async function supabasePlacesForPair(otherUserId: string): Promise<AccessiblePlace[]> {
-  await requireUserId();
-  const { data, error } = await sb().rpc("places_for_pair", { other_user_id: otherUserId });
-  if (error) fail("Οι κοινοί χώροι δεν φορτώθηκαν.", error);
-  return ((data ?? []) as PlaceRow[]).map(toPlace);
-}
+/** Ό,τι δεν είναι (ακόμα) στο `DataService`. Βλ. extras.ts. */
+export const supabaseExtras: DataExtras = {
+  async placesForPair(otherUserId) {
+    await requireUserId();
+    // Υπολογίζεται στη βάση (`places_for_pair`): οι ανάγκες του άλλου δεν φτάνουν ποτέ σε αυτόν τον client.
+    const { data, error } = await sb().rpc("places_for_pair", { other_user_id: otherUserId });
+    if (error) fail("Οι κοινοί χώροι δεν φορτώθηκαν.", error);
+    return ((data ?? []) as PlaceRow[]).map(toPlace);
+  },
 
-/** Header με το access token του χρήστη, για τα δικά μας API routes (βλ. `server.ts`). Χωρίς session: κενό. */
-export async function supabaseAuthHeaders(): Promise<Record<string, string>> {
-  const { data } = await sb().auth.getSession();
-  const token = data.session?.access_token;
-  return token ? { Authorization: `Bearer ${token}` } : {};
+  async getAuthHeaders(): Promise<Record<string, string>> {
+    const { data } = await sb().auth.getSession();
+    const token = data.session?.access_token;
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  },
+
+  async uploadAvatar(image) {
+    const me = await requireUserId();
+    checkAvatar(image);
+    const ext = image.type === "image/png" ? "png" : image.type === "image/webp" ? "webp" : "jpg";
+    // Νέο αρχείο κάθε φορά (όχι overwrite): η τρέχουσα φωτογραφία μένει μέχρι να εγκριθεί η νέα.
+    const path = `${me}/${crypto.randomUUID()}.${ext}`;
+    const { error } = await sb().storage.from(AVATAR_BUCKET).upload(path, image, { contentType: image.type });
+    if (error) fail("Η φωτογραφία δεν ανέβηκε. Δοκίμασε ξανά.", error);
+    return sb().storage.from(AVATAR_BUCKET).getPublicUrl(path).data.publicUrl;
+  },
+
+  async deleteMyAccount() {
+    await requireUserId();
+    // 1. Τα αρχεία μου (ηχογραφήσεις, avatars): δεν σβήνονται με cascade.
+    const { data: objects, error } = await sb().rpc("my_storage_objects");
+    if (error) fail("Η διαγραφή δεν ξεκίνησε. Ο λογαριασμός σου δεν άλλαξε. Δοκίμασε ξανά.", error);
+    const byBucket = new Map<string, string[]>();
+    for (const o of (objects ?? []) as { bucket_id: string; name: string }[]) {
+      byBucket.set(o.bucket_id, [...(byBucket.get(o.bucket_id) ?? []), o.name]);
+    }
+    for (const [bucket, paths] of byBucket) {
+      const { error: removeError } = await sb().storage.from(bucket).remove(paths);
+      if (removeError) fail("Η διαγραφή δεν ολοκληρώθηκε. Δοκίμασε ξανά.", removeError);
+    }
+    // 2. Ο λογαριασμός: cascade σε profile, accessibility profile, μηνύματα, blocks, reports.
+    const { error: deleteError } = await sb().rpc("delete_my_account");
+    if (deleteError) fail("Η διαγραφή δεν ολοκληρώθηκε. Δοκίμασε ξανά.", deleteError);
+    demoAccounts = null;
+    await sb()
+      .auth.signOut({ scope: "local" })
+      .catch(() => undefined);
+  },
+
+  async reportPlaceProblem(placeId, description) {
+    const me = await requireUserId();
+    checkPlaceReport(description);
+    const { error } = await sb()
+      .from("place_reports")
+      .insert({ place_id: placeId, reporter_id: me, description: description.trim() });
+    if (error) fail("Η αναφορά δεν στάλθηκε. Δοκίμασε ξανά.", error);
+  },
+};
+
+/** Μετά την αλλαγή avatar: σβήνει τις παλιές φωτογραφίες του φακέλου μου (best effort). */
+async function cleanupOldAvatars(me: string, currentUrl: string | null) {
+  const marker = `/object/public/${AVATAR_BUCKET}/`;
+  const current = currentUrl?.includes(marker) ? decodeURIComponent(currentUrl.split(marker)[1]) : null;
+  const { data } = await sb().storage.from(AVATAR_BUCKET).list(me);
+  const old = (data ?? []).map((f) => `${me}/${f.name}`).filter((path) => path !== current);
+  if (old.length > 0) await sb().storage.from(AVATAR_BUCKET).remove(old);
 }
