@@ -9,7 +9,7 @@
 import type { DataService } from "@/lib/contracts";
 import type { AccessiblePlace } from "@/lib/types";
 import { mockData, mockPlacesForPair } from "./mock";
-import { hasSupabaseEnv, supabaseData, supabasePlacesForPair } from "./supabase";
+import { hasSupabaseEnv, supabaseAuthHeaders, supabaseData, supabasePlacesForPair } from "./supabase";
 
 export const data: DataService = hasSupabaseEnv ? supabaseData : mockData;
 
@@ -22,3 +22,12 @@ export const placesForPair: (otherUserId: string) => Promise<AccessiblePlace[]> 
   : mockPlacesForPair;
 
 export { placeFitsNeeds, requiredFeatures, type PlaceFeature } from "./place-matching";
+
+/**
+ * Headers για fetch προς τα δικά μας API routes (π.χ. `/api/ai/*`), ώστε ο server να ξέρει ποιος ρωτάει
+ * (`getRequestUserId` στο `@/features/data/server`). Στο mock: κενό (ο server δέχεται τον demo χρήστη).
+ *   fetch(url, { headers: { ...(await getAuthHeaders()), "Content-Type": "application/json" }, ... })
+ */
+export const getAuthHeaders: () => Promise<Record<string, string>> = hasSupabaseEnv
+  ? supabaseAuthHeaders
+  : async () => ({});

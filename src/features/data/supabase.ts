@@ -569,3 +569,10 @@ export async function supabasePlacesForPair(otherUserId: string): Promise<Access
   if (error) fail("Οι κοινοί χώροι δεν φορτώθηκαν.", error);
   return ((data ?? []) as PlaceRow[]).map(toPlace);
 }
+
+/** Header με το access token του χρήστη, για τα δικά μας API routes (βλ. `server.ts`). Χωρίς session: κενό. */
+export async function supabaseAuthHeaders(): Promise<Record<string, string>> {
+  const { data } = await sb().auth.getSession();
+  const token = data.session?.access_token;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
