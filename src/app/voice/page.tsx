@@ -17,12 +17,12 @@ export default function VoicePage() {
   const session = useSession();
 
   return (
-    <main id="main" className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 sm:p-8">
+    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 sm:p-8">
       <h1 className="text-3xl font-bold">Η φωνή μου</h1>
-      {session.status === "loading" && <output aria-live="polite" className="block">Φόρτωση…</output>}
+      {session.status === "loading" && <p role="status">Φόρτωση…</p>}
       {session.status === "signed-out" && <DemoSignIn onSignedIn={session.reload} />}
       {session.status === "ready" && <VoicePicker me={session.me} large={session.profile.prefs.largeTargets} />}
-    </main>
+    </div>
   );
 }
 
@@ -78,7 +78,7 @@ function VoicePicker({ me, large }: { me: PublicProfile; large: boolean }) {
       )}
 
       {voices === null ? (
-        <output aria-live="polite" className="block">Φόρτωση φωνών…</output>
+        <p role="status">Φόρτωση φωνών…</p>
       ) : (
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-2 text-2xl font-bold">Διάλεξε φωνή</legend>
@@ -86,7 +86,7 @@ function VoicePicker({ me, large }: { me: PublicProfile; large: boolean }) {
             {voices.map((voice, index) => (
               <li
                 key={voice.id}
-                className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-neutral-300 p-3 dark:border-neutral-600"
+                className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-(--line) p-3"
               >
                 <input
                   ref={index === 0 ? firstRadioRef : undefined}
@@ -99,7 +99,7 @@ function VoicePicker({ me, large }: { me: PublicProfile; large: boolean }) {
                     setSelected(voice.id);
                     setError(null);
                   }}
-                  className={`size-7 accent-blue-700 dark:accent-sky-300 ${focusRing}`}
+                  className={`size-7 accent-(--accent) ${focusRing}`}
                 />
                 <label htmlFor={`voice-${voice.id}`} className="flex-1 text-xl">
                   {voice.label}
@@ -120,7 +120,7 @@ function VoicePicker({ me, large }: { me: PublicProfile; large: boolean }) {
       )}
 
       {error && (
-        <p role="alert" className="text-lg font-semibold text-red-700 dark:text-red-300">
+        <p role="alert" className="text-lg font-semibold text-(--danger)">
           <span aria-hidden="true">⚠️ </span>
           {error}
         </p>
@@ -134,9 +134,9 @@ function VoicePicker({ me, large }: { me: PublicProfile; large: boolean }) {
           <span aria-hidden="true">⏹</span> Σταμάτα την εκφώνηση
         </button>
       </div>
-      <output aria-live="polite" className="block text-lg">
+      <p role="status" className="text-lg">
         {status}
-      </output>
+      </p>
     </>
   );
 }

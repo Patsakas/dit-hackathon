@@ -11,10 +11,10 @@ export default function LivePage({ params }: PageProps<"/live/[conversationId]">
   return (
     <Suspense
       fallback={
-        <main id="main" className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 sm:p-8">
+        <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 sm:p-8">
           <h1 className="text-3xl font-bold">Ζωντανή συζήτηση</h1>
-          <output aria-live="polite" className="block">Φόρτωση…</output>
-        </main>
+          <p role="status">Φόρτωση…</p>
+        </div>
       }
     >
       <LiveRoomScreen params={params} />

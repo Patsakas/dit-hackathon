@@ -13,7 +13,14 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { bridge, planLiveDelivery, prewarmSpeech, type LiveDeliveryPlan } from "@/features/bridge";
+import {
+  bridge,
+  describeSpeechError,
+  planLiveDelivery,
+  prewarmSpeech,
+  speechErrorCode,
+  type LiveDeliveryPlan,
+} from "@/features/bridge";
 import { data } from "@/features/data";
 import type { ListenHandle } from "@/lib/contracts";
 import type { AccessibilityProfile, LiveEvent, LiveRoom as Room, Message, PublicProfile } from "@/lib/types";
@@ -209,10 +216,10 @@ export function LiveRoom({
         },
         onFinal: sendFinalPhrase,
         onError: (error) => {
-          if (error.cause === "no-speech") return; // σιωπή: συνεχίζουμε να ακούμε
+          if (speechErrorCode(error) === "no-speech") return; // σιωπή: συνεχίζουμε να ακούμε
           wantListeningRef.current = false;
           setListening(false);
-          setMicError(error.message);
+          setMicError(describeSpeechError(error));
           setAlternativeOpen(true); // contract §7: «…ή γράψε», με το πεδίο κειμένου ανοιχτό
         },
         onEnd: () => {
@@ -565,7 +572,7 @@ export function LiveRoom({
   );
 
   return (
-    <main id="main" className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 sm:p-8">
+    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 sm:p-8">
       <header className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold">
           Ζωντανή συζήτηση{otherNames ? ` με ${otherNames}` : ""}
@@ -584,14 +591,14 @@ export function LiveRoom({
       {/* Οπτική ειδοποίηση (Κωφοί, βαρήκοοι). Χωρίς κίνηση: απλώς εμφανίζεται, και η πληροφορία είναι και στη συζήτηση. */}
       <div className="min-h-14">
         {visualAlert && (
-          <p className="rounded-xl border-4 border-amber-500 bg-amber-100 p-3 text-xl font-semibold text-black">
+          <p className="rounded-xl border-4 border-(--mark-accent) bg-(--hero) p-3 text-xl font-semibold text-(--on-hero)">
             <span aria-hidden="true">🔔 </span>
             {visualAlert}
           </p>
         )}
       </div>
 
-      {membership === "loading" && <output aria-live="polite" className="block">Φόρτωση…</output>}
+      {membership === "loading" && <p role="status">Φόρτωση…</p>}
 
       {membership === "not-found" && (
         <section aria-labelledby="not-found-title" className="flex flex-col gap-3">
@@ -645,11 +652,11 @@ export function LiveRoom({
               Υπότιτλοι
             </h2>
             {/* role=status: αλλάζει μόνο όταν αρχίζει/σταματά να γράφει κάποιος (όχι ανά πλήκτρο). */}
-            <output aria-live="polite" className="block min-h-8 text-lg italic">
+            <p role="status" className="min-h-8 text-lg italic">
               {typingIds.map((id) => `${nameOf(id)}: γράφει…`).join(" · ")}
-            </output>
+            </p>
             {/* Ζωντανοί υπότιτλοι: ΜΟΝΟ οπτικά (όχι aria-live). Τα τελικά ανακοινώνονται από το plan. */}
-            <div className="min-h-28 rounded-xl border-2 border-neutral-400 p-4 dark:border-neutral-500">
+            <div className="min-h-28 rounded-xl border-2 border-(--line) p-4">
               {liveCaptions.length > 0 ? (
                 liveCaptions.map(([senderId, text]) => (
                   <p key={senderId} className="text-3xl font-semibold leading-snug">
@@ -672,7 +679,7 @@ export function LiveRoom({
             <h2 id="transcript-title" className="text-xl font-bold">
               Η συζήτηση
             </h2>
-            <div ref={transcriptRef} className="max-h-[45vh] overflow-y-auto rounded-xl border-2 border-neutral-300 p-3 dark:border-neutral-600">
+            <div ref={transcriptRef} className="max-h-[45vh] overflow-y-auto rounded-xl border-2 border-(--line) p-3">
               {entries.length === 0 ? (
                 <p className="text-lg">Δεν έχει ειπωθεί τίποτα ακόμα.</p>
               ) : (
@@ -747,11 +754,11 @@ export function LiveRoom({
                       Τα δικά σου είναι αποθηκευμένα στη συνομιλία.
                     </p>
                   )}
-                  <output aria-live="polite" className="block text-lg">
+                  <p role="status" className="text-lg">
                     {saveStatus}
-                  </output>
+                  </p>
                   {saveError && (
-                    <p role="alert" className="text-lg font-semibold text-red-700 dark:text-red-300">
+                    <p role="alert" className="text-lg font-semibold text-(--danger)">
                       <span aria-hidden="true">⚠️ </span>
                       {saveError}
                     </p>
@@ -777,7 +784,7 @@ export function LiveRoom({
           <p key={a.id}>{a.text}</p>
         ))}
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -792,7 +799,7 @@ function ColocatedSwitch({ checked, onChange }: { checked: boolean; onChange(val
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
         aria-describedby="colocated-help"
-        className={`mt-1 size-7 shrink-0 accent-blue-700 dark:accent-sky-300 ${focusRing}`}
+        className={`mt-1 size-7 shrink-0 accent-(--accent) ${focusRing}`}
       />
       <div>
         <label htmlFor="colocated" className="text-lg font-semibold">
@@ -860,7 +867,7 @@ function AlternativeInput({
   children: ReactNode;
 }) {
   return (
-    <details open={open} onToggle={(e) => onToggle(e.currentTarget.open)} className="rounded-xl border-2 border-neutral-300 p-3 dark:border-neutral-600">
+    <details open={open} onToggle={(e) => onToggle(e.currentTarget.open)} className="rounded-xl border-2 border-(--line) p-3">
       <summary className={`${large ? "min-h-16" : "min-h-11"} flex cursor-pointer items-center text-lg font-semibold ${focusRing}`}>
         {summary}
       </summary>
@@ -913,19 +920,19 @@ function MicPanel({
         <span aria-hidden="true">🎤</span>
         {listening ? "Σταμάτα το μικρόφωνο" : "Ξεκίνα να μιλάς"}
       </button>
-      <output aria-live="polite" className="flex items-center gap-2 text-lg">
+      <p role="status" className="flex items-center gap-2 text-lg">
         {listening ? (
           <>
             <span
               aria-hidden="true"
-              className={`inline-block size-4 rounded-full bg-red-600 ${reduceMotion ? "" : "motion-safe:animate-pulse"}`}
+              className={`inline-block size-4 rounded-full bg-(--danger) ${reduceMotion ? "" : "motion-safe:animate-pulse"}`}
             />
             Ηχογράφηση… Μίλα ελεύθερα. Πάτα ξανά το κουμπί για να σταματήσεις.
           </>
         ) : (
           "Το μικρόφωνο είναι κλειστό."
         )}
-      </output>
+      </p>
       {listening && speaking && <p className="text-base">Το μικρόφωνο περιμένει όσο ακούγεται το μήνυμα.</p>}
       {listening && myPartial && (
         <p className="text-xl">
@@ -934,7 +941,7 @@ function MicPanel({
         </p>
       )}
       {error && (
-        <div role="alert" className="flex flex-col gap-2 rounded-xl border-2 border-red-700 p-4 dark:border-red-300">
+        <div role="alert" className="flex flex-col gap-2 rounded-xl border-2 border-(--danger) bg-(--danger-bg) p-4">
           <p className="text-lg">
             <span aria-hidden="true">⚠️ </span>
             {error}
@@ -1023,13 +1030,13 @@ function TextPanel({
           }}
           aria-describedby={error ? "live-draft-hint live-draft-error" : "live-draft-hint"}
           aria-invalid={error ? true : undefined}
-          className={`w-full rounded-xl border-2 border-neutral-500 bg-background p-3 text-2xl ${focusRing}`}
+          className={`w-full rounded-xl border-2 border-(--line) bg-(--surface) p-3 text-2xl ${focusRing}`}
         />
         <p id="live-draft-hint" className="text-base">
           Enter: αποστολή · Shift + Enter: νέα γραμμή
         </p>
         {error && (
-          <p id="live-draft-error" role="alert" className="text-lg font-semibold text-red-700 dark:text-red-300">
+          <p id="live-draft-error" role="alert" className="text-lg font-semibold text-(--danger)">
             <span aria-hidden="true">⚠️ </span>
             {error}
           </p>
@@ -1037,9 +1044,9 @@ function TextPanel({
         <button type="submit" className={`${button.primary(large)} self-start text-xl`}>
           Στείλε στη συζήτηση
         </button>
-        <output aria-live="polite" className="sr-only">
+        <p role="status" className="sr-only">
           {sentStatus}
-        </output>
+        </p>
       </form>
     </section>
   );

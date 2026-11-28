@@ -70,7 +70,7 @@ export function DemoSignIn({ onSignedIn }: { onSignedIn(): void }) {
         και σύνδεσε εκεί άλλον λογαριασμό.
       </p>
       {accounts === null ? (
-        <output aria-live="polite" className="block">Φόρτωση λογαριασμών…</output>
+        <p role="status">Φόρτωση λογαριασμών…</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {accounts.map((account) => (

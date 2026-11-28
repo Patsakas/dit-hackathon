@@ -16,14 +16,14 @@ export default function LiveLobbyPage() {
   const session = useSession();
 
   return (
-    <main id="main" className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 sm:p-8">
+    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 sm:p-8">
       <h1 className="text-3xl font-bold">Ζωντανή συζήτηση</h1>
-      {session.status === "loading" && <output aria-live="polite" className="block">Φόρτωση…</output>}
+      {session.status === "loading" && <p role="status">Φόρτωση…</p>}
       {session.status === "signed-out" && <DemoSignIn onSignedIn={session.reload} />}
       {session.status === "ready" && (
         <PeopleList me={session.me} large={session.profile.prefs.largeTargets} onSignOut={session.reload} />
       )}
-    </main>
+    </div>
   );
 }
 
@@ -65,7 +65,7 @@ function PeopleList({ me, large, onSignOut }: { me: PublicProfile; large: boolea
       </p>
 
       {error && (
-        <p role="alert" className="rounded-xl border-2 border-red-700 p-4 text-lg dark:border-red-300">
+        <p role="alert" className="rounded-xl border-2 border-(--danger) bg-(--danger-bg) p-4 text-lg">
           <span aria-hidden="true">⚠️ </span>
           {error}
         </p>
@@ -75,11 +75,11 @@ function PeopleList({ me, large, onSignOut }: { me: PublicProfile; large: boolea
         <h2 id="people-title" className="text-2xl font-bold">
           Με ποιον θες να μιλήσεις;
         </h2>
-        {people === null && !error && <output aria-live="polite" className="block">Φόρτωση…</output>}
+        {people === null && !error && <p role="status">Φόρτωση…</p>}
         {people?.length === 0 && <p>Δεν υπάρχει ακόμα κανείς στη λίστα.</p>}
         <ul className="flex flex-col gap-3">
           {people?.map((person) => (
-            <li key={person.id} className="flex flex-col gap-2 rounded-xl border-2 border-neutral-300 p-4 dark:border-neutral-600">
+            <li key={person.id} className="flex flex-col gap-2 rounded-xl border-2 border-(--line) p-4">
               <h3 className="text-xl font-semibold">{person.displayName}</h3>
               <p>{person.communicationSummary}</p>
               <button type="button" className={`${button.primary(large)} self-start`} onClick={() => start(person)}>
