@@ -1,7 +1,9 @@
 "use client";
 
 /**
- * Προσβάσιμοι χώροι (P2). Κανόνες: docs/accessibility-rules.md §6.
+ * Προσβάσιμοι χώροι (P2), με την εμφάνιση της «Γέφυρας Χώρου». Κανόνες: docs/accessibility-rules.md §6.
+ *  - Με συνομιλητή (`?with=`): «Μέρος για τους δυο σας», επιλογή χώρου και «Πρότεινέ το» → ανοίγει η
+ *    συνομιλία με την πρόταση ΣΤΟ ΠΕΔΙΟ (όχι αποστολή: ο χρήστης αποφασίζει). Ποτέ απόσταση σε μέτρα.
  *  - Ποτέ γενικό σήμα «Προσβάσιμο». Μόνο συγκεκριμένα χαρακτηριστικά, ως ΚΕΙΜΕΝΟ.
  *  - Λέμε ρητά τι ΔΕΝ έχει καταγραφεί (αδιάσπαστη αλυσίδα: φτάνω → μπαίνω → κινούμαι → εξυπηρετούμαι → τουαλέτα).
  *  - «Επαληθευμένο» μόνο από άνθρωπο ή φορέα.
@@ -9,7 +11,18 @@
  */
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { toPerson as toPersonGreek } from "@/components/greek";
+import { Avatar } from "@/components/ui/avatar";
+import { Button, buttonClasses } from "@/components/ui/button";
+import {
+  CaptionsIcon,
+  CheckIcon,
+  QuietIcon,
+  SendIcon,
+  SignIcon,
+  WheelchairIcon,
+} from "@/components/ui/icons";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   data,
@@ -21,14 +34,14 @@ import {
 } from "@/features/data";
 import type { AccessibilityProfile, AccessiblePlace, PublicProfile } from "@/lib/types";
 
-/** Με τη σειρά της αλυσίδας: μπαίνω → κινούμαι → εξυπηρετούμαι → τουαλέτα. */
-const FEATURES: { key: PlaceFeature; label: string }[] = [
-  { key: "stepFreeEntrance", label: "Είσοδος χωρίς σκαλοπάτια" },
-  { key: "wideSpace", label: "Άνετος χώρος για αμαξίδιο" },
-  { key: "visualService", label: "Οπτική εξυπηρέτηση (κατάλογος, παραγγελία χωρίς ομιλία)" },
-  { key: "tactileOrBraille", label: "Απτική σήμανση ή braille" },
-  { key: "quiet", label: "Ήσυχος χώρος" },
-  { key: "accessibleToilet", label: "Προσβάσιμη τουαλέτα" },
+/** Με τη σειρά της αλυσίδας: μπαίνω → κινούμαι → εξυπηρετούμαι → τουαλέτα. Εικονίδιο ΜΑΖΙ με κείμενο. */
+const FEATURES: { key: PlaceFeature; label: string; Icon: (p: { className?: string }) => React.ReactNode }[] = [
+  { key: "stepFreeEntrance", label: "Είσοδος χωρίς σκαλοπάτια", Icon: WheelchairIcon },
+  { key: "wideSpace", label: "Άνετος χώρος για αμαξίδιο", Icon: WheelchairIcon },
+  { key: "visualService", label: "Οπτική εξυπηρέτηση (κατάλογος, παραγγελία χωρίς ομιλία)", Icon: CaptionsIcon },
+  { key: "tactileOrBraille", label: "Απτική σήμανση ή braille", Icon: SignIcon },
+  { key: "quiet", label: "Ήσυχος χώρος", Icon: QuietIcon },
+  { key: "accessibleToilet", label: "Προσβάσιμη τουαλέτα", Icon: WheelchairIcon },
 ];
 
 const CATEGORY: Record<AccessiblePlace["category"], string> = {
@@ -39,13 +52,6 @@ const CATEGORY: Record<AccessiblePlace["category"], string> = {
   culture: "Πολιτισμός",
   other: "Άλλο",
 };
-
-/** «στη Μαρία» / «στον Δημήτρη». Χωρίς γνωστό φύλο: «στο άτομο: Νίκος». */
-function toPerson(p: PublicProfile) {
-  if (p.gender === "Γυναίκα") return `στη ${p.displayName}`;
-  if (p.gender === "Άνδρας") return `στον ${p.displayName}`;
-  return `στο άτομο: ${p.displayName}`;
-}
 
 const placesCount = (n: number) => (n === 1 ? "1 χώρος" : `${n} χώροι`);
 
@@ -62,6 +68,10 @@ export function PlacesView() {
   const [pairPlaces, setPairPlaces] = useState<{ partnerId: string; places: AccessiblePlace[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [me, setMe] = useState<PublicProfile | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [suggestError, setSuggestError] = useState<string | null>(null);
+  const router = useRouter();
 
   useEffect(() => {
     let alive = true;
@@ -74,6 +84,7 @@ export function PlacesView() {
         // Άτομα με τα οποία έχω συνομιλία, για το «Ταιριάζει και στους δύο». Χωρίς σύνδεση: κανένα.
         const user = await data.getCurrentUser();
         if (!user) return;
+        if (alive) setMe(user);
         const conversations = await data.listConversations();
         const otherIds = [...new Set(conversations.flatMap((c) => c.memberIds).filter((id) => id !== user.id))];
         const profiles = (await Promise.all(otherIds.map((id) => data.getProfile(id)))).filter(
@@ -111,18 +122,48 @@ export function PlacesView() {
     return places;
   }, [places, filter, profile, partnerId, pairPlaces]);
 
+  const selected = (partnerId && shown?.find((p) => p.id === selectedId)) || null;
+
+  /** «Πρότεινέ το»: η συνομιλία ανοίγει με την πρόταση στο πεδίο. Τίποτα δεν στέλνεται αυτόματα. */
+  async function suggest() {
+    setSuggestError(null);
+    if (!partner) return;
+    if (!selected) {
+      setSuggestError("Διάλεξε πρώτα έναν χώρο από τη λίστα.");
+      return;
+    }
+    try {
+      const conversation = (await data.listConversations()).find((c) => c.memberIds.includes(partner.id));
+      if (!conversation) throw new Error();
+      const draft = `Τι λες να πάμε στο ${selected.name} (${selected.area}); Ταιριάζει και στους δυο μας.`;
+      router.push(`/chat/${encodeURIComponent(conversation.id)}?draft=${encodeURIComponent(draft)}`);
+    } catch {
+      setSuggestError("Η συνομιλία δεν άνοιξε. Δοκίμασε ξανά.");
+    }
+  }
+
   return (
     // <div>, όχι <main>: το <main> το δίνει το AppShell του frontend (αλλιώς θα είχαμε δύο μετά το merge).
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-8">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold">Προσβάσιμοι χώροι</h1>
-        <p className="text-lg">
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-large-title font-extrabold">{partner ? "Μέρος για τους δυο σας" : "Προσβάσιμοι χώροι"}</h1>
+          {partner ? (
+            <div className="flex items-center" aria-hidden="true">
+              <Avatar name={me?.displayName ?? "Εσύ"} tone="cta" className="size-11 text-headline" />
+              <span className="h-1 w-6 rounded-full bg-primary" />
+              <Avatar name={partner.displayName} tone="primary" className="size-11 text-headline" />
+            </div>
+          ) : null}
+        </div>
+        <p className="text-body text-ink-2">
           Δείχνουμε τι έχει καταγραφεί σε κάθε χώρο, όχι ένα γενικό «προσβάσιμο». Ό,τι δεν έχει ελεγχθεί, το λέμε.
         </p>
+        {partner ? <MapIllustration /> : null}
       </div>
 
       <div className="flex flex-col gap-2">
-        <label htmlFor={filterId} className="text-lg font-semibold">
+        <label htmlFor={filterId} className="text-headline font-bold">
           Δείξε χώρους που ταιριάζουν
         </label>
         <select
@@ -132,25 +173,26 @@ export function PlacesView() {
             setError(null);
             setFilter(e.target.value as Filter);
           }}
-          className="min-h-11 rounded-xl border-2 border-current bg-transparent px-3 text-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600"
+          className="target rounded-xl border-[length:var(--border-w)] border-line bg-surface px-3 text-body"
         >
           <option value="all">Όλοι οι χώροι</option>
           <option value="me">Στις δικές μου ανάγκες</option>
           {partners.map((p) => (
             <option key={p.id} value={`pair:${p.id}`}>
-              Σε εμένα και {toPerson(p)}
+              Σε εμένα και {toPersonGreek(p)}
             </option>
           ))}
         </select>
         {partner ? (
-          <p>
+          <p className="flex items-start gap-2 rounded-2xl bg-tint p-3 text-subheadline font-semibold">
+            <CheckIcon className="mt-0.5 size-5 text-accent" />
             Οι ανάγκες του άλλου ατόμου δεν φαίνονται πουθενά. Βλέπεις μόνο τους χώρους που ταιριάζουν και στους δύο.
           </p>
         ) : null}
       </div>
 
       {filter === "me" && profile && !needsSet ? (
-        <p className="rounded-xl border-2 border-current p-4">
+        <p className="card p-4">
           Δεν έχεις δηλώσει κάποια ανάγκη που αφορά χώρους, γι’ αυτό βλέπεις όλους τους χώρους.{" "}
           <Link href="/settings" className="font-semibold underline">
             Άλλαξε τις ρυθμίσεις σου
@@ -158,7 +200,7 @@ export function PlacesView() {
         </p>
       ) : null}
       {filter === "me" && !profile && places ? (
-        <p className="rounded-xl border-2 border-current p-4">
+        <p className="card p-4">
           Για να φιλτράρουμε με βάση τις ανάγκες σου, συνδέσου και συμπλήρωσε τις ρυθμίσεις σου.{" "}
           <Link href="/" className="font-semibold underline">
             Σύνδεση
@@ -167,7 +209,7 @@ export function PlacesView() {
       ) : null}
 
       {error ? (
-        <div role="alert" className="flex flex-col items-start gap-3 rounded-xl border-2 border-red-700 p-4">
+        <div role="alert" className="flex flex-col items-start gap-3 rounded-2xl border-2 border-danger bg-danger-bg p-4">
           <p className="font-semibold">
             <span aria-hidden="true">⚠ </span>
             {error}
@@ -180,7 +222,7 @@ export function PlacesView() {
               setPairPlaces(null);
               setAttempt((n) => n + 1);
             }}
-            className="min-h-11 rounded-xl border-2 border-current px-4 font-semibold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600"
+            className={buttonClasses("secondary")}
           >
             Δοκίμασε ξανά
           </button>
@@ -188,7 +230,7 @@ export function PlacesView() {
       ) : null}
 
       {/* Ανακοινώνεται μετά από κάθε αλλαγή φίλτρου, χωρίς να μετακινείται το focus. */}
-      <output className="block text-lg">
+      <output className="block text-body font-semibold">
         {shown === null ? (error ? "" : "Φόρτωση…") : shown.length === 0 ? "Δεν βρέθηκε χώρος." : `Βρέθηκαν ${placesCount(shown.length)}.`}
       </output>
 
@@ -196,61 +238,144 @@ export function PlacesView() {
         <ul className="flex flex-col gap-4">
           {shown.map((place) => (
             <li key={place.id}>
-              <PlaceCard place={place} />
+              <PlaceCard
+                place={place}
+                fitsBoth={Boolean(partner)}
+                selected={selectedId === place.id}
+                onSelect={partner ? () => setSelectedId(place.id) : undefined}
+              />
             </li>
           ))}
         </ul>
+      ) : null}
+
+      {partner && shown && shown.length > 0 ? (
+        <div className="sticky bottom-[calc(96px+env(safe-area-inset-bottom))] flex flex-col gap-2 md:bottom-4">
+          {suggestError ? (
+            <p role="alert" className="rounded-xl bg-danger-bg p-3 font-semibold text-danger">
+              {suggestError}
+            </p>
+          ) : null}
+          <Button variant="primary" onClick={suggest} className="w-full rounded-2xl py-4 text-title3 shadow-[var(--shadow-primary)]">
+            <SendIcon className="size-6" />
+            Πρότεινέ το {toPersonGreek(partner)}
+            {selected ? <span className="sr-only">: {selected.name}</span> : null}
+          </Button>
+        </div>
       ) : null}
     </div>
   );
 }
 
-function PlaceCard({ place }: { place: AccessiblePlace }) {
+/** Εικονογράφηση χάρτη (σχέδιο «Γέφυρα»). Διακοσμητική: τις πληροφορίες τις λέει η λίστα από κάτω. */
+function MapIllustration() {
+  return (
+    <svg viewBox="0 0 358 180" aria-hidden="true" className="h-auto w-full rounded-3xl">
+      <rect width="358" height="180" fill="var(--tint)" />
+      <g fill="var(--separator)">
+        <rect x="12" y="12" width="40" height="60" rx="6" />
+        <rect x="72" y="12" width="64" height="60" rx="6" />
+        <rect x="216" y="12" width="44" height="60" rx="6" />
+        <rect x="12" y="108" width="40" height="44" rx="6" />
+        <rect x="72" y="108" width="64" height="36" rx="6" />
+        <rect x="166" y="108" width="96" height="30" rx="6" />
+        <rect x="282" y="108" width="68" height="60" rx="6" />
+      </g>
+      <rect x="282" y="10" width="68" height="64" rx="12" fill="#cfe9d6" />
+      <g stroke="var(--surface)">
+        <path d="M0 90 H358" strokeWidth="16" />
+        <path d="M152 0 V180" strokeWidth="16" />
+        <path d="M-10 170 L368 130" strokeWidth="12" />
+        <path d="M62 0 V180" strokeWidth="7" />
+        <path d="M271 0 V180" strokeWidth="7" />
+      </g>
+      {[
+        [100, 34],
+        [218, 104],
+      ].map(([x, y]) => (
+        <g key={x} transform={`translate(${x} ${y}) scale(1.6)`}>
+          <path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0" fill="var(--cta)" stroke="#2a1257" strokeWidth="1.2" />
+          <circle cx="12" cy="10" r="3" fill="#2a1257" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+function PlaceCard({
+  place,
+  fitsBoth,
+  selected,
+  onSelect,
+}: {
+  place: AccessiblePlace;
+  fitsBoth: boolean;
+  selected: boolean;
+  onSelect?: () => void;
+}) {
   const headingId = useId();
   const recorded = FEATURES.filter((f) => place.features[f.key]);
   const missing = FEATURES.filter((f) => !place.features[f.key]);
 
   return (
-    <article aria-labelledby={headingId} className="flex flex-col gap-3 rounded-2xl border-2 border-current p-4 sm:p-5">
-      <h2 id={headingId} className="text-2xl font-bold">
-        {place.name}
-      </h2>
-      <p className="text-lg">
-        {CATEGORY[place.category]}
-        <span aria-hidden="true"> · </span>
-        <span className="sr-only">, </span>
-        {place.area}
-        <span aria-hidden="true"> · </span>
-        <span className="sr-only">, </span>
-        {place.address}
-      </p>
+    <article
+      aria-labelledby={headingId}
+      className={`card flex flex-col gap-3 rounded-3xl p-4 shadow-[var(--shadow-card)] sm:p-5 ${
+        selected ? "outline-[3px] outline-offset-0 outline-primary outline-solid" : ""
+      }`}
+    >
+      <div className="flex flex-wrap items-baseline gap-x-2">
+        <h2 id={headingId} className="text-title2 font-extrabold">
+          {place.name}
+        </h2>
+        <p className="text-subheadline font-semibold text-ink-2">
+          {CATEGORY[place.category]}
+          <span aria-hidden="true"> · </span>
+          <span className="sr-only">, </span>
+          {place.area}
+          <span aria-hidden="true"> · </span>
+          <span className="sr-only">, </span>
+          {place.address}
+        </p>
+      </div>
 
-      <p className="font-semibold">
-        {place.verified ? (
-          <>
-            <span aria-hidden="true">✓ </span>Επαληθευμένο από άνθρωπο
-          </>
-        ) : (
-          <>
-            <span aria-hidden="true">? </span>Δεν έχει επιβεβαιωθεί: τα στοιχεία μπορεί να μην ισχύουν
-          </>
-        )}
-      </p>
+      <div className="flex flex-wrap gap-2">
+        {fitsBoth ? (
+          <p className="flex items-center gap-1 rounded-full bg-cta px-3 py-1 text-footnote font-extrabold text-on-cta">
+            <CheckIcon className="size-4" />
+            Ταιριάζει και στους δύο
+          </p>
+        ) : null}
+        <p className="rounded-full bg-tint px-3 py-1 text-footnote font-bold text-accent">
+          {place.verified ? (
+            <>
+              <span aria-hidden="true">✓ </span>Επαληθευμένο από άνθρωπο
+            </>
+          ) : (
+            <>
+              <span aria-hidden="true">? </span>Δεν έχει επιβεβαιωθεί: τα στοιχεία μπορεί να μην ισχύουν
+            </>
+          )}
+        </p>
+      </div>
 
       {recorded.length > 0 ? (
-        <section className="flex flex-col gap-1">
-          <h3 className="font-semibold">Τι έχει καταγραφεί</h3>
-          <ul className="list-disc pl-6">
+        <section className="flex flex-col gap-2">
+          <h3 className="text-subheadline font-bold">Τι έχει καταγραφεί</h3>
+          <ul className="flex flex-wrap gap-2">
             {recorded.map((f) => (
-              <li key={f.key}>{f.label}</li>
+              <li key={f.key} className="flex items-center gap-1.5 rounded-xl bg-surface-2 px-3 py-2 text-subheadline font-semibold">
+                <f.Icon className="size-5 text-accent" />
+                {f.label}
+              </li>
             ))}
           </ul>
         </section>
       ) : null}
 
       <section className="flex flex-col gap-1">
-        <h3 className="font-semibold">Τι δεν έχει καταγραφεί</h3>
-        <ul className="list-disc pl-6">
+        <h3 className="text-subheadline font-bold">Τι δεν έχει καταγραφεί</h3>
+        <ul className="list-disc pl-6 text-subheadline text-ink-2">
           {/* Ο πρώτος κρίκος της αλυσίδας δεν υπάρχει ακόμα στα δεδομένα: το λέμε. */}
           <li>Πώς φτάνεις ως την είσοδο (στάση, πεζοδρόμιο)</li>
           {missing.map((f) => (
@@ -259,15 +384,23 @@ function PlaceCard({ place }: { place: AccessiblePlace }) {
         </ul>
       </section>
 
-      {place.notes ? <p>{place.notes}</p> : null}
+      {place.notes ? <p className="text-subheadline">{place.notes}</p> : null}
 
+      <div className="flex flex-wrap items-start gap-2">
+        {onSelect ? (
+          <Button variant={selected ? "primary" : "accent"} aria-pressed={selected} onClick={onSelect} className="rounded-full">
+            {selected ? <CheckIcon className="size-5" /> : null}
+            {selected ? "Επιλεγμένος" : "Διάλεξε αυτόν τον χώρο"}
+            <span className="sr-only">: {place.name}</span>
+          </Button>
+        ) : null}
+      </div>
       <ReportProblem place={place} />
     </article>
   );
 }
 
-const buttonClass =
-  "min-h-11 self-start rounded-xl border-2 border-current px-4 font-semibold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600";
+const buttonClass = buttonClasses("secondary", "self-start rounded-full");
 
 /**
  * «Ανέφερε πρόβλημα στον χώρο» (προσωρινά εμπόδια: χαλασμένος ανελκυστήρας, έργα).
@@ -341,7 +474,7 @@ function ReportProblem({ place }: { place: AccessiblePlace }) {
           <span className="sr-only"> {place.name}</span>
         </button>
       ) : (
-        <form onSubmit={submit} noValidate className="flex flex-col gap-2 rounded-xl border-2 border-current p-4">
+        <form onSubmit={submit} noValidate className="flex flex-col gap-2 rounded-2xl bg-surface-2 p-4">
           <label htmlFor={fieldId} className="font-semibold">
             Τι πρόβλημα βρήκες στον χώρο {place.name};
           </label>
@@ -358,10 +491,10 @@ function ReportProblem({ place }: { place: AccessiblePlace }) {
             rows={4}
             aria-describedby={error ? `${hintId} ${errorId}` : hintId}
             aria-invalid={error ? true : undefined}
-            className="rounded-xl border-2 border-current bg-transparent p-3 text-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600"
+            className="rounded-xl border-[length:var(--border-w)] border-line bg-surface p-3 text-body"
           />
           {error ? (
-            <p id={errorId} className="font-semibold">
+            <p id={errorId} className="font-semibold text-danger">
               <span aria-hidden="true">⚠ </span>
               {error}
             </p>

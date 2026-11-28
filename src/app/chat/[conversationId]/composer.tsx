@@ -10,7 +10,7 @@
  *  - Κανένα κουμπί δεν απενεργοποιείται: κενή αποστολή → εξήγηση.
  */
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toPerson } from "@/components/greek";
 import { useAnnounce } from "@/components/ui/announcer";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,8 @@ type Props = {
   other: PublicProfile | null;
   sendMode: AccessibilityPreferences["sendMode"];
   suggestions: string[];
+  /** Κείμενο που μπαίνει στο πεδίο (π.χ. πρόταση χώρου). Ο χρήστης το ελέγχει και το στέλνει ο ίδιος. */
+  initialDraft?: string | null;
   /** null = στάλθηκε, string = μήνυμα λάθους για τον χρήστη. */
   onSend(text: string, kind: "text" | "voice", audio?: Blob): Promise<string | null>;
 };
@@ -37,11 +39,12 @@ function micErrorMessage(error: Error): string {
   return "Δεν ακούσαμε τίποτα. Πάτα ξανά το μικρόφωνο και μίλα, ή γράψε το μήνυμα.";
 }
 
-export function Composer({ other, sendMode, suggestions, onSend }: Props) {
+export function Composer({ other, sendMode, suggestions, initialDraft, onSend }: Props) {
   const announce = useAnnounce();
   const canListen = bridge.isListeningSupported();
   const [mode, setMode] = useState<"text" | "voice">(sendMode === "voice" && canListen ? "voice" : "text");
-  const [draft, setDraft] = useState("");
+  // Το Composer εμφανίζεται αφού φορτώσει η συνομιλία, οπότε το initialDraft είναι ήδη γνωστό.
+  const [draft, setDraft] = useState(initialDraft ?? "");
   const [fromVoice, setFromVoice] = useState(false);
   const [listening, setListening] = useState(false);
   const [sending, setSending] = useState(false);
@@ -56,6 +59,12 @@ export function Composer({ other, sendMode, suggestions, onSend }: Props) {
   const textarea = useRef<HTMLTextAreaElement>(null);
 
   const recipient = other ? toPerson(other) : "";
+
+  useEffect(() => {
+    if (!initialDraft) return;
+    textarea.current?.focus();
+    announce("Η πρόταση μπήκε στο πεδίο. Έλεγξέ την και πάτα «Στείλε».");
+  }, [initialDraft, announce]);
 
   function startListening() {
     setError(null);

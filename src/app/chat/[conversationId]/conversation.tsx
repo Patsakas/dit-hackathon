@@ -11,6 +11,7 @@
  */
 
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fromPerson, themPronoun } from "@/components/greek";
 import { useAnnounce } from "@/components/ui/announcer";
@@ -39,6 +40,7 @@ function speechItem(message: Message, plan: DeliveryPlan): SpeechItem {
 
 export function Conversation({ params }: { params: Promise<{ conversationId: string }> }) {
   const { conversationId } = use(params);
+  const searchParams = useSearchParams();
   const { user, profile, prefs } = useAccessibility();
   const announce = useAnnounce();
   const visual = useVisualAlert();
@@ -50,6 +52,13 @@ export function Conversation({ params }: { params: Promise<{ conversationId: str
   const [replies, setReplies] = useState<{ forId: string; texts: string[] } | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const meId = user?.id ?? "";
+  // `?draft=` (π.χ. «Πρότεινέ το» από τους Χώρους): μπαίνει στο πεδίο, ΔΕΝ στέλνεται.
+  // (Το Conversation είναι ήδη μέσα σε <Suspense>, όπως θέλει το useSearchParams.)
+  const [initialDraft] = useState<string | null>(() => searchParams.get("draft")?.slice(0, 500) ?? null);
+  const router = useRouter();
+  useEffect(() => {
+    if (initialDraft) router.replace(`/chat/${encodeURIComponent(conversationId)}`, { scroll: false }); // όχι ξανά μετά από ανανέωση
+  }, [initialDraft, router, conversationId]);
 
   // Το ΔΙΚΟ μου προφίλ (αν δεν έχω κάνει onboarding: οι ουδέτερες ρυθμίσεις).
   const myProfile = useMemo<AccessibilityProfile>(
@@ -266,7 +275,13 @@ export function Conversation({ params }: { params: Promise<{ conversationId: str
         </p>
       ) : null}
 
-      <Composer other={other} sendMode={prefs.sendMode} suggestions={suggestions} onSend={send} />
+      <Composer
+        other={other}
+        sendMode={prefs.sendMode}
+        suggestions={suggestions}
+        initialDraft={initialDraft}
+        onSend={send}
+      />
     </div>
   );
 }
