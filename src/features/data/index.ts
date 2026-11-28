@@ -2,14 +2,23 @@
  * Σημείο εισόδου του DataService. Ιδιοκτησία: branch `backend`.
  *
  * Όλη η εφαρμογή κάνει `import { data } from "@/features/data"`.
- * Το backend branch αλλάζει ΜΟΝΟ αυτό το αρχείο για να βάλει την πραγματική υλοποίηση, π.χ.:
- *
- *   export const data: DataService = hasSupabaseEnv ? supabaseData : mockData;
- *
- * (το mock μένει ως fallback, ώστε το demo να δουλεύει και χωρίς internet)
+ *  - Με NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY στο .env.local → Supabase.
+ *  - Χωρίς αυτά → mock (localStorage + BroadcastChannel), ώστε το demo να δουλεύει και χωρίς internet.
  */
 
 import type { DataService } from "@/lib/contracts";
-import { mockData } from "./mock";
+import type { DataExtras } from "./extras";
+import { mockData, mockExtras } from "./mock";
+import { hasSupabaseEnv, supabaseData, supabaseExtras } from "./supabase";
 
-export const data: DataService = mockData;
+export const data: DataService = hasSupabaseEnv ? supabaseData : mockData;
+
+/**
+ * Λειτουργίες εκτός `DataService` (μέχρι να συμφωνήσει η ομάδα να μπουν στο contract). Βλ. extras.ts.
+ *   placesForPair · getAuthHeaders · uploadAvatar · deleteMyAccount · reportPlaceProblem
+ */
+const extras: DataExtras = hasSupabaseEnv ? supabaseExtras : mockExtras;
+export const { placesForPair, getAuthHeaders, uploadAvatar, deleteMyAccount, reportPlaceProblem } = extras;
+
+export { AVATAR_MAX_BYTES, AVATAR_TYPES, type DataExtras } from "./extras";
+export { placeFitsNeeds, requiredFeatures, type PlaceFeature } from "./place-matching";
