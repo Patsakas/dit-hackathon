@@ -24,17 +24,19 @@ type TextAreaProps = Omit<ComponentProps<"textarea">, "id"> & {
   error?: string;
   /** Κρυφό label (μόνο για screen reader) όταν το πλαίσιο το εξηγεί ήδη οπτικά. */
   hideLabel?: boolean;
+  /** Κλάσεις για το εξωτερικό πλαίσιο (π.χ. `flex-1` σε σειρά με κουμπιά). */
+  wrapperClassName?: string;
 };
 
 export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextArea(
-  { label, hint, error, hideLabel, className = "", ...rest },
+  { label, hint, error, hideLabel, wrapperClassName = "", className = "", ...rest },
   ref,
 ) {
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className={`flex flex-col gap-1.5 ${wrapperClassName}`}>
       <label htmlFor={id} className={hideLabel ? "sr-only" : "px-1 text-subheadline font-semibold"}>
         {label}
       </label>
@@ -48,7 +50,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
         id={id}
         aria-describedby={[hintId, errorId].filter(Boolean).join(" ") || undefined}
         aria-invalid={error ? true : undefined}
-        className={`${INPUT} min-h-28 resize-y ${className}`}
+        className={`${INPUT} ${className.includes("min-h-") ? "" : "min-h-28"} resize-y ${className}`}
         {...rest}
       />
       {error ? <ErrorNote id={errorId} title={error} /> : null}

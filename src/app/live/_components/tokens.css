@@ -1,48 +1,13 @@
 /*
- * Προεπιλογές για τα design tokens του frontend («Κίτρινο, ώριμο», src/app/globals.css του branch frontend).
+ * Tokens που χρειάζονται ΜΟΝΟ οι σελίδες του ai-bridge (live, voice). Όλα τα υπόλοιπα (--surface, --ink,
+ * --primary, --focus…) έρχονται από το src/app/globals.css, μαζί με το σκούρο θέμα και την υψηλή αντίθεση.
  *
- * Οι σελίδες του ai-bridge (live, voice) χρησιμοποιούν ΜΟΝΟ αυτά τα tokens (π.χ. bg-(--surface)).
- * Το `:where(:root)` έχει μηδενική εξειδίκευση: μόλις μπει το globals.css του frontend, υπερισχύει
- * εκείνο, μαζί με την υψηλή αντίθεση (data-contrast="high") και το σκούρο θέμα. Μέχρι τότε,
- * οι σελίδες δείχνουν ίδιες με τις υπόλοιπες. Μετά το merge του frontend, αυτό το αρχείο μπορεί να σβηστεί.
+ * «Hero» = η οπτική ειδοποίηση του live (🔔). Στο θέμα της «Γέφυρας»: μωβ με λευκό κείμενο
+ * και πορτοκαλί περίγραμμα. Στην υψηλή αντίθεση: μαύρο/λευκό (γιατί --primary = μαύρο εκεί).
  */
 
 :where(:root) {
-  --bg: #f7f6f2;
-  --surface: #ffffff;
-  --surface-2: #eeece6;
-  --ink: #14171c;
-  --ink-2: #4a4f57;
-  --line: #767b83;
-  --accent: #0b4da2;
-  --on-accent: #ffffff;
-  --primary: #14171c;
-  --on-primary: #ffffff;
-  --hero: #ffd21f;
-  --on-hero: #14171c;
-  --mark-accent: #ffd21f;
-  --danger: #a4161a;
-  --danger-bg: #fbeceb;
-  --focus: #0b4da2;
-}
-
-@media (prefers-color-scheme: dark) {
-  :where(:root) {
-    --bg: #121418;
-    --surface: #1a1d23;
-    --surface-2: #23272f;
-    --ink: #f2f1ed;
-    --ink-2: #b9bec7;
-    --line: #7d838d;
-    --accent: #8db8ff;
-    --on-accent: #121418;
-    --primary: #f2f1ed;
-    --on-primary: #121418;
-    --hero: #1a1d23;
-    --on-hero: #f2f1ed;
-    --mark-accent: #ffd21f;
-    --danger: #ff8a80;
-    --danger-bg: #3a1716;
-    --focus: #ffd21f;
-  }
+  --hero: var(--primary);
+  --on-hero: var(--on-primary);
+  --mark-accent: var(--cta);
 }
