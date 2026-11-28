@@ -1,25 +1,317 @@
 @import "tailwindcss";
 
+/*
+ * UNIFY design tokens, κατά τα Apple Human Interface Guidelines (iOS).
+ *
+ *  - Γραμματοσειρά: η γραμματοσειρά του συστήματος (SF Pro σε iPhone/Mac, με ελληνικά). Η SF δεν
+ *    επιτρέπεται ως webfont, οπότε αλλού πέφτει στην Inter, που της μοιάζει.
+ *  - Τυπογραφία: η κλίμακα Dynamic Type της Apple (Large Title 34, Body 17, Footnote 13…), σε rem,
+ *    ώστε να μεγαλώνει με το --text-scale του χρήστη.
+ *  - Χρώματα: τα Apple system colors. Όπου τα προεπιλεγμένα ΔΕΝ περνούν WCAG AA (π.χ. systemBlue
+ *    #007AFF σε λευκό = 4.0:1, systemGray = 3.3:1), οι παραλλαγές «Increase Contrast» της Apple.
+ *    Ελάχιστη αντίθεση κειμένου: 4.7:1 (ανοιχτό), 4.7:1 (σκούρο). Περιγράμματα/focus ≥ 3:1.
+ *  - Σκούρο: ακολουθεί το σύστημα, όπως κάθε εφαρμογή iOS.
+ *  - Οι προτιμήσεις του χρήστη μπαίνουν στο <html> από το AccessibilityProvider:
+ *    --text-scale, data-contrast="high", data-motion="reduce", data-targets="large".
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+  --bg: #f2f2f7; /* systemGroupedBackground */
+  --surface: #ffffff; /* secondarySystemGroupedBackground (κελιά, κάρτες) */
+  --surface-2: #e5e5ea; /* systemGray5: γκρι κουμπιά, ετικέτες, εισερχόμενα μηνύματα */
+  --separator: #c6c6c8; /* opaqueSeparator (διακοσμητικό) */
+  --ink: #000000; /* label */
+  --ink-2: #5e5e63; /* secondaryLabel (αδιαφανές, ≥ 4.5:1) */
+  --line: #8a8a8e; /* περιγράμματα πεδίων/διακοπτών (≥ 3:1) */
+  --accent: #0040dd; /* systemBlue, Increase Contrast */
+  --on-accent: #ffffff;
+  --tint: #dce6fb; /* tinted κουμπιά (μπλε κείμενο σε απαλό μπλε) */
+  --primary: #0040dd; /* filled κουμπιά, δικά μου μηνύματα */
+  --on-primary: #ffffff;
+  --primary-border: #0040dd;
+  --danger: #d70015; /* systemRed, Increase Contrast */
+  --danger-bg: #fdecec;
+  --success: #1e7b35; /* systemGreen, σκουρότερο για ≥ 4.5:1 */
+  --focus: #0040dd;
+  --brand: #ffd21f; /* το κίτρινο του UNIFY: μόνο στο εικονίδιο της εφαρμογής */
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter);
+  --body-font: -apple-system, BlinkMacSystemFont, var(--font-inter), "Segoe UI", system-ui, sans-serif;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px; /* κουμπιά, ομάδες λίστας (inset grouped) */
+  --radius-2xl: 16px;
+  --radius-3xl: 20px; /* φούσκες μηνυμάτων */
+  --border-w: 1px;
+  --icon-stroke: 1.7;
+  --target: 44px; /* HIG: ελάχιστος στόχος 44×44 pt */
+  --text-scale: 1;
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not([data-contrast="high"]) {
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --surface-2: #2c2c2e;
+    --separator: #38383a;
+    --ink: #ffffff;
+    --ink-2: #aeaeb2;
+    --line: #7c7c80;
+    --accent: #409cff;
+    --on-accent: #000000;
+    --tint: #0b2a5c;
+    --primary: #1e6fe8;
+    --on-primary: #ffffff;
+    --primary-border: #1e6fe8;
+    --danger: #ff6961;
+    --danger-bg: #3a1715;
+    --success: #30db5b;
+    --focus: #409cff;
+    color-scheme: dark;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-inter), Arial, Helvetica, sans-serif;
+/* Υψηλή αντίθεση: πάνω από όλα. Μαύρο σε λευκό, παχύτερα περιγράμματα. */
+:root[data-contrast="high"] {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #ffffff;
+  --separator: #000000;
+  --ink: #000000;
+  --ink-2: #000000;
+  --line: #000000;
+  --accent: #002a80;
+  --on-accent: #ffffff;
+  --tint: #ffffff;
+  --primary: #000000;
+  --on-primary: #ffffff;
+  --primary-border: #000000;
+  --danger: #7a0000;
+  --danger-bg: #ffffff;
+  --success: #004d1a;
+  --focus: #000000;
+  --border-w: 3px;
+  color-scheme: light;
+}
+
+:root[data-targets="large"] {
+  --target: 64px;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-separator: var(--separator);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-tint: var(--tint);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-border: var(--primary-border);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-success: var(--success);
+  --color-brand: var(--brand);
+  --font-sans: var(--body-font);
+  --font-display: var(--body-font);
+}
+
+/*
+ * Η κλίμακα Dynamic Type της Apple (μέγεθος «Large», το προεπιλεγμένο του iOS).
+ * Οι τίτλοι = μέγεθος κειμένου (Body, σε rem) + μια διαφορά που μικραίνει όσο μεγαλώνουν τα γράμματα.
+ * Στο 1x βγαίνουν ακριβώς 34/28/22/20. Στο 2x: 42.5/39.5/36.5/35.5, με Body 34. Όπως στο iOS, όπου
+ * στα μεγάλα μεγέθη προσβασιμότητας οι τίτλοι πλησιάζουν το Body. Αλλιώς στα 2x ο Large Title θα ήταν
+ * 68px και θα έσπαγε λέξεις στη μέση στα 320px.
+ */
+@theme {
+  --text-large-title: calc(1.0625rem + 17px / var(--text-scale)); /* 34 */
+  --text-large-title--line-height: 1.2;
+  --text-large-title--letter-spacing: 0.01em;
+  --text-title1: calc(1.0625rem + 11px / var(--text-scale)); /* 28 */
+  --text-title1--line-height: 1.21;
+  --text-title2: calc(1.0625rem + 5px / var(--text-scale)); /* 22 */
+  --text-title2--line-height: 1.27;
+  --text-title3: calc(1.0625rem + 3px / var(--text-scale)); /* 20 */
+  --text-title3--line-height: 1.25;
+  --text-headline: 1.0625rem; /* 17, semibold */
+  --text-headline--line-height: 1.3;
+  --text-body: 1.0625rem; /* 17 */
+  --text-body--line-height: 1.3;
+  --text-body--letter-spacing: -0.01em;
+  --text-callout: 1rem; /* 16 */
+  --text-callout--line-height: 1.31;
+  --text-subheadline: 0.9375rem; /* 15 */
+  --text-subheadline--line-height: 1.33;
+  --text-footnote: 0.8125rem; /* 13 */
+  --text-footnote--line-height: 1.38;
+  --text-caption: 0.75rem; /* 12 */
+  --text-caption--line-height: 1.33;
+
+  /*
+   * Κενά, avatars και εικονίδια (p-*, gap-*, size-* …) σε px, ΟΧΙ σε rem. Έτσι η ρύθμιση γραμμάτων
+   * μεγαλώνει μόνο το κείμενο, όπως το Dynamic Type, και όχι όλη τη σελίδα σαν zoom. Αλλιώς στα 2x
+   * τα κενά διπλασιάζονται, η στήλη κειμένου στενεύει και οι λέξεις σπάνε στη μέση («Δημ-ήτρ-ης»).
+   * Στο 1x δεν αλλάζει τίποτα (0.25rem = 4px). Το zoom του browser τα μεγαλώνει όλα κανονικά.
+   */
+  --spacing: 4px;
+}
+
+/* Βασικά στυλ σε @layer base, ώστε να τα παρακάμπτουν οι Tailwind utilities (π.χ. ButtonLink). */
+@layer base {
+  /* textScale: τα μεγέθη ΚΕΙΜΕΝΟΥ είναι σε rem, οπότε μεγαλώνουν μαζί, όπως το Dynamic Type.
+     Τα κενά είναι σε px (--spacing πιο κάτω). Το zoom του browser μεγαλώνει τα πάντα (WCAG 1.4.4). */
+  html {
+    font-size: calc(100% * var(--text-scale));
+    /* WCAG 2.4.11: όταν προχωράς με Tab, το στοιχείο με focus να μην κρύβεται πίσω από την πάνω
+       μπάρα (sticky) ή την κάτω μπάρα καρτελών (fixed, ~76px στο κινητό). */
+    scroll-padding-top: 5rem;
+    scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  @media (min-width: 48rem) {
+    html {
+      scroll-padding-bottom: 1rem;
+    }
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--body-font);
+    font-size: var(--text-body);
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    -webkit-font-smoothing: antialiased;
+    /* Με μεγάλα γράμματα σε στενή οθόνη: σπάσιμο λέξης αντί για οριζόντιο scroll (WCAG 1.4.4, 1.4.10). */
+    overflow-wrap: break-word;
+    /* Χωρίς αυτόματο συλλαβισμό: δυσκολεύει την ανάγνωση (π.χ. δυσλεξία). */
+  }
+
+  /* Κουμπιά και links μπορούν να στενέψουν όσο χρειάζεται (αλλιώς η μεγαλύτερη λέξη ορίζει το πλάτος). */
+  button,
+  a {
+    overflow-wrap: anywhere;
+  }
+
+  /* Τα fieldset από προεπιλογή δεν στενεύουν κάτω από το περιεχόμενό τους. */
+  fieldset {
+    min-width: 0;
+  }
+  /* Ούτε τα legend: αλλιώς ένας μεγάλος τίτλος με διπλάσια γράμματα ξεχειλίζει στα 320px. */
+  legend {
+    max-width: 100%;
+  }
+
+  /* Τίτλοι που παίρνουν focus προγραμματιστικά (για τον screen reader): χωρίς περίγραμμα. */
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
+
+  /* Ορατό focus παντού (WCAG 2.4.7), με αντίθεση ≥ 3:1. Όπως το focus ring του iPadOS/macOS. */
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* Γραμμή λίστας με κρυφό radio/checkbox μέσα: το focus φαίνεται σε όλη τη γραμμή. */
+  .ring-within:has(:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
+  }
+
+  a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+}
+
+/* Μείωση κίνησης: από το σύστημα ή από τις ρυθμίσεις του χρήστη. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+:root[data-motion="reduce"] *,
+:root[data-motion="reduce"] *::before,
+:root[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Components layer: οι utilities (π.χ. min-h-28) μπορούν να τα παρακάμψουν. */
+@layer components {
+  /* Στόχοι αφής: ≥ 44px (HIG), ≥ 64px με largeTargets. */
+  .target {
+    min-height: var(--target);
+    min-width: var(--target);
+  }
+
+  /* «Υλικό» της Apple για τις μπάρες (πλοήγηση, καρτέλες): ημιδιαφανές με θόλωμα. */
+  /* 92%: όποιο χρώμα κι αν περάσει από πίσω, το κείμενο της μπάρας μένει ≥ 4.5:1 (με 82% έπεφτε στο 3.4:1). */
+  .material {
+    background-color: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+  }
+
+  /* Κάρτα: λευκή επιφάνεια με στρογγυλές γωνίες πάνω στο γκρι φόντο (όπως στο iOS). */
+  .card {
+    border-radius: var(--radius-xl);
+    background: var(--surface);
+  }
+
+  /* Λίστα «inset grouped» (όπως οι Ρυθμίσεις του iPhone): στρογγυλεμένη ομάδα, διαχωριστικά με εσοχή. */
+  .list-group {
+    overflow: hidden;
+    border-radius: var(--radius-xl);
+    background: var(--surface);
+  }
+  /* Διαχωριστικό ως ::before (όχι background-image), ώστε τα εργαλεία (axe) να μετρούν την αντίθεση
+     του κειμένου πάνω στη λευκή επιφάνεια, αντί να το αφήνουν «για έλεγχο». */
+  .list-group > * + * {
+    position: relative;
+  }
+  .list-group > * + *::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 16px;
+    height: 1px;
+    background-color: var(--separator);
+    pointer-events: none;
+  }
+}
+
+/* Μείωση διαφάνειας / υψηλή αντίθεση: συμπαγείς μπάρες, χωρίς θόλωμα (όπως «Reduce Transparency»). */
+@media (prefers-reduced-transparency: reduce) {
+  .material {
+    background-color: var(--surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+:root[data-contrast="high"] .material {
+  background-color: var(--surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+:root[data-contrast="high"] .list-group,
+:root[data-contrast="high"] .card {
+  border: var(--border-w) solid var(--line);
+}
+/* Στην υψηλή αντίθεση κάθε κουμπί έχει ορατό περίγραμμα (όχι μόνο γέμισμα). */
+:root[data-contrast="high"] button.target,
+:root[data-contrast="high"] a.target {
+  border: var(--border-w) solid var(--line);
 }
