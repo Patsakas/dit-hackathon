@@ -17,7 +17,8 @@ import { fromPerson, themPronoun, thePerson, withPerson } from "@/components/gre
 import { useAnnounce } from "@/components/ui/announcer";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { TextArea } from "@/components/ui/fields";
-import { BackIcon, LiveIcon } from "@/components/ui/icons";
+import { BackIcon, LiveIcon, PlayIcon, StopIcon } from "@/components/ui/icons";
+import { Avatar } from "@/components/ui/avatar";
 import { ErrorNote, InfoNote } from "@/components/ui/notice";
 import { PageTitle } from "@/components/ui/page-title";
 import { useSpeechQueue, type SpeechItem } from "@/components/use-speech-queue";
@@ -158,10 +159,15 @@ export function Conversation({ params }: { params: Promise<{ conversationId: str
     [conversationId, announce],
   );
 
-  if (state === "loading") return <p role="status" className="p-6 text-lg">Φόρτωση συνομιλίας…</p>;
+  if (state === "loading")
+    return (
+      <p role="status" className="p-6 text-body text-ink-2">
+        Φόρτωση συνομιλίας…
+      </p>
+    );
   if (state === "not-found" || state === "error") {
     return (
-      <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-8">
+      <div className="mx-auto w-full max-w-2xl px-4 py-8">
         <ErrorNote
           title={state === "not-found" ? "Δεν βρέθηκε αυτή η συνομιλία." : "Η συνομιλία δεν φορτώθηκε."}
           action={<Link href="/chat">Πίσω στα Μηνύματα</Link>}
@@ -173,22 +179,24 @@ export function Conversation({ params }: { params: Promise<{ conversationId: str
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 py-6 sm:px-8">
-      <div className="flex flex-col gap-3">
-        <Link href="/chat" className="target flex items-center gap-1 self-start font-semibold">
-          <BackIcon className="size-5" />
-          Μηνύματα
-        </Link>
-        <PageTitle>Συνομιλία {other ? withPerson(other) : ""}</PageTitle>
+    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 py-4 sm:py-6">
+      <Link href="/chat" className="target flex items-center gap-0.5 self-start rounded-lg pr-2 text-body text-accent no-underline">
+        <BackIcon className="size-6" />
+        Μηνύματα
+      </Link>
+
+      <div className="flex flex-col items-center gap-2 text-center">
+        {other ? <Avatar name={other.displayName} className="size-16 text-title1" /> : null}
+        <PageTitle className="text-title2!">Συνομιλία {other ? withPerson(other) : ""}</PageTitle>
         {other ? (
-          <p className="text-lg text-ink-2">
+          <p className="max-w-md text-subheadline text-ink-2">
             <span className="font-semibold text-ink">Πώς επικοινωνεί:</span> {other.communicationSummary}. Γράψε ή
             μίλα όπως σε βολεύει: το UNIFY το προσαρμόζει για {themPronoun(other)}.
           </p>
         ) : null}
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap justify-center gap-2 pt-1">
           <ButtonLink href={`/live/${conversationId}`} variant="accent">
-            <LiveIcon />
+            <LiveIcon className="size-5" />
             Ζωντανή συζήτηση
           </ButtonLink>
           {other ? <SafetyActions other={other} /> : null}
@@ -196,10 +204,14 @@ export function Conversation({ params }: { params: Promise<{ conversationId: str
       </div>
 
       {speech.speakingId ? (
-        <div className="flex items-center justify-between gap-3 rounded-2xl bg-primary p-3 text-on-primary">
-          <p className="font-semibold">Εκφώνηση μηνύματος…</p>
-          <Button variant="secondary" onClick={speech.stop}>
-            Σταμάτα την εκφώνηση
+        <div className="card flex items-center justify-between gap-3 rounded-full py-1.5 pr-1.5 pl-5">
+          <p className="flex items-center gap-2 text-subheadline font-semibold">
+            <PlayIcon className="size-4 text-accent" />
+            Εκφώνηση μηνύματος…
+          </p>
+          <Button variant="secondary" onClick={speech.stop} className="rounded-full py-1.5 text-subheadline">
+            <StopIcon className="size-4" />
+            Σταμάτα
           </Button>
         </div>
       ) : null}
@@ -211,7 +223,7 @@ export function Conversation({ params }: { params: Promise<{ conversationId: str
         {messages.length === 0 ? (
           <InfoNote title="Δεν υπάρχουν μηνύματα ακόμα.">Γράψε ή μίλα για να ξεκινήσεις τη συζήτηση.</InfoNote>
         ) : (
-          <ol className="flex flex-col gap-3">
+          <ol className="flex flex-col gap-2">
             {messages.map((message) => {
               const isOwn = message.senderId === meId;
               const plan = planDelivery(message, myProfile, isOwn ? user : other, isOwn);
@@ -273,26 +285,29 @@ function SafetyActions({ other }: { other: PublicProfile }) {
   }
 
   return (
-    <div className="flex w-full flex-col gap-3 sm:w-auto">
+    <div className="contents">
       <Button
         aria-expanded={open !== "none"}
         aria-controls={panelId}
         onClick={() => (setOpen(open === "none" ? "menu" : "none"), setError(null))}
-        className="self-start"
       >
         Ασφάλεια
       </Button>
       {open !== "none" ? (
-        <div id={panelId} className="flex flex-col gap-3 rounded-2xl bg-surface p-4 [border-width:var(--border-w)] border-solid border-line">
+        <div id={panelId} className="card flex w-full flex-col gap-3 p-4 text-left">
           {open === "menu" ? (
-            <div className="flex flex-wrap gap-3">
-              <Button onClick={() => setOpen("block")}>Αποκλεισμός</Button>
-              <Button onClick={() => setOpen("report")}>Αναφορά</Button>
+            <div className="list-group bg-surface-2/40">
+              <button type="button" className="target w-full px-4 py-3 text-left text-body text-danger" onClick={() => setOpen("block")}>
+                Αποκλεισμός
+              </button>
+              <button type="button" className="target w-full px-4 py-3 text-left text-body text-danger" onClick={() => setOpen("report")}>
+                Αναφορά
+              </button>
             </div>
           ) : null}
           {open === "block" ? (
             <>
-              <p className="font-semibold">
+              <p className="text-headline font-semibold">
                 Να αποκλείσεις {thePerson(other)}; Δεν θα μπορεί να σου στέλνει μηνύματα και δεν θα
                 εμφανίζεται στα Άτομα.
               </p>

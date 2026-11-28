@@ -1,8 +1,12 @@
 "use client";
 
 /**
- * Το «σκελετό» κάθε οθόνης: skip link, κεφαλίδα με «Βοήθεια» ΠΑΝΤΑ στην ίδια θέση (WCAG 3.2.6),
- * οπτικές ειδοποιήσεις, μόνιμη πλοήγηση (κάτω στο κινητό, πλάι στον υπολογιστή) και <main>.
+ * Ο «σκελετός» κάθε οθόνης, κατά τα HIG της Apple:
+ *  - Μπάρα πλοήγησης (πάνω) με υλικό/θόλωμα, και «Βοήθεια» ΠΑΝΤΑ στην ίδια θέση (WCAG 3.2.6).
+ *  - Μπάρα καρτελών (κάτω, κινητό) / πλαϊνή μπάρα (υπολογιστής, όπως στο iPad).
+ *    Η τρέχουσα καρτέλα έχει και «κάψουλα» πίσω της, όχι μόνο χρώμα (WCAG 1.4.1).
+ *  - Οπτική ειδοποίηση σαν banner του iPhone.
+ *  - Skip link και <main>.
  */
 
 import Link from "next/link";
@@ -11,7 +15,7 @@ import { Suspense, useEffect } from "react";
 import { useAccessibility, useVisualAlert } from "@/features/accessibility/provider";
 import { AnnouncerProvider } from "./ui/announcer";
 import { Button } from "./ui/button";
-import { ChatIcon, CloseIcon, HelpIcon, PeopleIcon, PlaceIcon, UnifyMark, UserIcon } from "./ui/icons";
+import { AppIcon, ChatIcon, HelpIcon, PeopleIcon, PlaceIcon, UserIcon } from "./ui/icons";
 
 const NAV = [
   { href: "/discover", label: "Άτομα", Icon: PeopleIcon },
@@ -26,23 +30,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <AnnouncerProvider>
       <a
         href="#main"
-        className="sr-only z-50 rounded-2xl bg-primary px-5 py-3 font-bold text-on-primary focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+        className="sr-only z-50 rounded-xl bg-primary px-5 py-3 font-semibold text-on-primary focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
       >
         Μετάβαση στο περιεχόμενο
       </a>
 
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b-[length:var(--border-w)] border-line bg-surface px-4 py-2 sm:px-6">
+      <header className="material sticky top-0 z-30 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b-[length:var(--border-w)] border-separator px-4 py-1.5 sm:px-6">
         <Link
           href={user ? "/discover" : "/"}
-          className="target flex items-center gap-2 rounded-xl font-display text-2xl font-black text-ink no-underline"
+          className="target flex items-center gap-2 rounded-lg text-headline font-semibold text-ink no-underline"
         >
-          <UnifyMark className="h-8 w-9 text-ink" />
+          <AppIcon className="size-8" />
           <span>UNIFY</span>
           <span className="sr-only">, αρχική</span>
         </Link>
         <Link
           href="/help"
-          className="target flex items-center gap-2 rounded-xl px-3 font-semibold text-ink no-underline hover:bg-surface-2"
+          className="target flex items-center gap-1.5 rounded-lg px-2 text-body text-accent no-underline hover:bg-tint"
         >
           <HelpIcon className="size-6" />
           Βοήθεια
@@ -57,7 +61,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <MainNav />
           </Suspense>
         ) : null}
-        <main id="main" tabIndex={-1} className={`flex flex-1 flex-col outline-none ${user ? "pb-32 md:pb-0" : ""}`}>
+        <main id="main" tabIndex={-1} className={`flex flex-1 flex-col outline-none ${user ? "pb-28 md:pb-0" : ""}`}>
           {children}
         </main>
       </div>
@@ -70,9 +74,9 @@ function MainNav() {
   return (
     <nav
       aria-label="Κύρια πλοήγηση"
-      className="fixed inset-x-0 bottom-0 z-30 border-t-[length:var(--border-w)] border-line bg-surface md:static md:w-60 md:border-r-[length:var(--border-w)] md:border-t-0"
+      className="material fixed inset-x-0 bottom-0 z-30 border-t-[length:var(--border-w)] border-separator pb-[env(safe-area-inset-bottom)] md:static md:w-64 md:border-r-[length:var(--border-w)] md:border-t-0"
     >
-      <ul className="grid grid-cols-4 md:flex md:flex-col md:gap-1 md:p-3">
+      <ul className="grid grid-cols-4 gap-1 px-2 py-1.5 md:flex md:flex-col md:gap-1 md:p-3">
         {NAV.map(({ href, label, Icon }) => {
           const current = pathname === href || pathname.startsWith(`${href}/`);
           return (
@@ -80,8 +84,10 @@ function MainNav() {
               <Link
                 href={href}
                 aria-current={current ? "page" : undefined}
-                className={`target flex flex-col items-center justify-center gap-1 px-1 py-2 text-sm font-semibold no-underline md:flex-row md:justify-start md:gap-3 md:rounded-2xl md:px-4 md:text-base ${
-                  current ? "bg-primary text-on-primary" : "text-ink hover:bg-surface-2"
+                className={`target flex flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1.5 text-caption font-medium no-underline md:flex-row md:justify-start md:gap-3 md:rounded-xl md:px-3 md:py-2 md:text-body ${
+                  current
+                    ? "bg-tint font-semibold text-accent md:bg-primary md:text-on-primary"
+                    : "text-ink-2 hover:bg-surface-2 md:text-ink"
                 }`}
               >
                 <Icon className="size-7 md:size-6" />
@@ -96,19 +102,28 @@ function MainNav() {
   );
 }
 
-/** Οπτική ειδοποίηση (για όσους έχουν visualAlerts). Δεν είναι live region: την ανακοίνωση την κάνει το announcer. */
+/**
+ * Οπτική ειδοποίηση (για όσους έχουν visualAlerts), σαν banner του iPhone.
+ * Δεν είναι live region: την ανακοίνωση την κάνει το announcer.
+ */
 function VisualAlertBanner() {
   const { current, dismiss } = useVisualAlert();
   if (!current) return null;
   return (
-    <div className="hero-band sticky top-0 z-40 flex items-center justify-between gap-3 border-b-[length:var(--border-w)] border-ink px-4 py-3">
-      <p key={current.id} className="font-bold">
-        {current.text}
-      </p>
-      <Button variant="secondary" onClick={dismiss} aria-label="Κλείσιμο ειδοποίησης">
-        <CloseIcon className="size-5" />
-        Κλείσιμο
-      </Button>
+    <div className="pointer-events-none fixed inset-x-0 top-2 z-40 flex justify-center px-3">
+      <div className="material pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl p-3 shadow-xl ring-1 ring-separator">
+        <AppIcon className="size-10" />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="text-footnote font-semibold text-ink-2">UNIFY</span>
+          <p key={current.id} className="text-subheadline font-semibold">
+            {current.text}
+          </p>
+        </div>
+        <Button variant="secondary" onClick={dismiss} className="px-3 text-subheadline">
+          Κλείσιμο
+          <span className="sr-only"> ειδοποίησης</span>
+        </Button>
+      </div>
     </div>
   );
 }
@@ -127,7 +142,7 @@ export function RequireSession({ children }: { children: React.ReactNode }) {
 
   if (status !== "ready") {
     return (
-      <p role="status" className="p-6 text-lg">
+      <p role="status" className="p-6 text-body text-ink-2">
         {status === "loading" ? "Φόρτωση…" : "Πρέπει να συνδεθείς. Μεταφορά στην αρχική…"}
       </p>
     );

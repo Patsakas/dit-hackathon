@@ -1,74 +1,71 @@
 @import "tailwindcss";
 
 /*
- * UNIFY design tokens: «Κίτρινο, ώριμο».
- * Το κίτρινο της απτικής όδευσης (όπως στο βίντεο) μένει ΜΟΝΟ ως υπογραφή: πρώτη οθόνη, σήμα, focus στο σκούρο.
- * Κανόνες (docs/accessibility-rules.md):
- *  - Κίτρινο μόνο ως φόντο με μαύρο κείμενο, ποτέ κείμενο σε λευκό.
- *  - Κείμενο ≥ 4.5:1, περιγράμματα/focus/εικονίδια ≥ 3:1. Ελέγχθηκαν όλα τα ζευγάρια:
- *    ελάχιστη αντίθεση κειμένου 6.5:1 (ανοιχτό) και 7.0:1 (σκούρο).
+ * UNIFY design tokens, κατά τα Apple Human Interface Guidelines (iOS).
+ *
+ *  - Γραμματοσειρά: η γραμματοσειρά του συστήματος (SF Pro σε iPhone/Mac, με ελληνικά). Η SF δεν
+ *    επιτρέπεται ως webfont, οπότε αλλού πέφτει στην Inter, που της μοιάζει.
+ *  - Τυπογραφία: η κλίμακα Dynamic Type της Apple (Large Title 34, Body 17, Footnote 13…), σε rem,
+ *    ώστε να μεγαλώνει με το --text-scale του χρήστη.
+ *  - Χρώματα: τα Apple system colors. Όπου τα προεπιλεγμένα ΔΕΝ περνούν WCAG AA (π.χ. systemBlue
+ *    #007AFF σε λευκό = 4.0:1, systemGray = 3.3:1), οι παραλλαγές «Increase Contrast» της Apple.
+ *    Ελάχιστη αντίθεση κειμένου: 4.7:1 (ανοιχτό), 4.7:1 (σκούρο). Περιγράμματα/focus ≥ 3:1.
+ *  - Σκούρο: ακολουθεί το σύστημα, όπως κάθε εφαρμογή iOS.
  *  - Οι προτιμήσεις του χρήστη μπαίνουν στο <html> από το AccessibilityProvider:
  *    --text-scale, data-contrast="high", data-motion="reduce", data-targets="large".
  */
 :root {
-  --bg: #f7f6f2;
-  --surface: #ffffff;
-  --surface-2: #eeece6;
-  --ink: #14171c;
-  --ink-2: #4a4f57;
-  --line: #767b83;
-  --accent: #0b4da2; /* μπλε προσβασιμότητας */
+  --bg: #f2f2f7; /* systemGroupedBackground */
+  --surface: #ffffff; /* secondarySystemGroupedBackground (κελιά, κάρτες) */
+  --surface-2: #e5e5ea; /* systemGray5: γκρι κουμπιά, ετικέτες, εισερχόμενα μηνύματα */
+  --separator: #c6c6c8; /* opaqueSeparator (διακοσμητικό) */
+  --ink: #000000; /* label */
+  --ink-2: #5e5e63; /* secondaryLabel (αδιαφανές, ≥ 4.5:1) */
+  --line: #8a8a8e; /* περιγράμματα πεδίων/διακοπτών (≥ 3:1) */
+  --accent: #0040dd; /* systemBlue, Increase Contrast */
   --on-accent: #ffffff;
-  --primary: #14171c; /* κύρια κουμπιά: μαύρα */
+  --tint: #dce6fb; /* tinted κουμπιά (μπλε κείμενο σε απαλό μπλε) */
+  --primary: #0040dd; /* filled κουμπιά, δικά μου μηνύματα */
   --on-primary: #ffffff;
-  --primary-border: #14171c;
-  --hero: #ffd21f; /* απτική όδευση: μόνο φόντο, με μαύρο κείμενο */
-  --on-hero: #14171c;
-  --hero-dots: transparent;
-  --mark-accent: #ffd21f;
-  --danger: #a4161a;
-  --danger-bg: #fbeceb;
-  --success: #1d6b35;
-  --focus: #0b4da2;
+  --primary-border: #0040dd;
+  --danger: #d70015; /* systemRed, Increase Contrast */
+  --danger-bg: #fdecec;
+  --success: #1e7b35; /* systemGreen, σκουρότερο για ≥ 4.5:1 */
+  --focus: #0040dd;
+  --brand: #ffd21f; /* το κίτρινο του UNIFY: μόνο στο εικονίδιο της εφαρμογής */
 
-  --display-font: var(--font-commissioner), system-ui, sans-serif;
-  --body-font: var(--font-inter), system-ui, sans-serif;
-  --font-weight-black: 700; /* τίτλοι: έντονοι αλλά όχι «βαριοί» */
-  --radius-md: 4px;
-  --radius-lg: 6px;
-  --radius-xl: 8px;
-  --radius-2xl: 10px;
-  --radius-3xl: 14px;
-  --border-w: 1.5px;
-  --icon-stroke: 1.8;
-  --target: 44px;
+  --body-font: -apple-system, BlinkMacSystemFont, var(--font-inter), "Segoe UI", system-ui, sans-serif;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px; /* κουμπιά, ομάδες λίστας (inset grouped) */
+  --radius-2xl: 16px;
+  --radius-3xl: 20px; /* φούσκες μηνυμάτων */
+  --border-w: 1px;
+  --icon-stroke: 1.7;
+  --target: 44px; /* HIG: ελάχιστος στόχος 44×44 pt */
   --text-scale: 1;
   color-scheme: light;
 }
 
-/* Σκούρα εκδοχή: ακολουθεί τη ρύθμιση του συστήματος. Η ζώνη γίνεται σκούρα (όχι εκτυφλωτικό κίτρινο),
-   και το κίτρινο μένει στο σήμα και στο focus. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-contrast="high"]) {
-    --bg: #121418;
-    --surface: #1a1d23;
-    --surface-2: #23272f;
-    --ink: #f2f1ed;
-    --ink-2: #b9bec7;
-    --line: #7d838d;
-    --accent: #8db8ff;
-    --on-accent: #121418;
-    --primary: #f2f1ed;
-    --on-primary: #121418;
-    --primary-border: #f2f1ed;
-    --hero: #1a1d23;
-    --on-hero: #f2f1ed;
-    --hero-mark-bars: #ffd21f;
-    --mark-accent: #ffd21f;
-    --danger: #ff8a80;
-    --danger-bg: #3a1716;
-    --success: #7ad19a;
-    --focus: #ffd21f;
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --surface-2: #2c2c2e;
+    --separator: #38383a;
+    --ink: #ffffff;
+    --ink-2: #aeaeb2;
+    --line: #7c7c80;
+    --accent: #409cff;
+    --on-accent: #000000;
+    --tint: #0b2a5c;
+    --primary: #1e6fe8;
+    --on-primary: #ffffff;
+    --primary-border: #1e6fe8;
+    --danger: #ff6961;
+    --danger-bg: #3a1715;
+    --success: #30db5b;
+    --focus: #409cff;
     color-scheme: dark;
   }
 }
@@ -78,18 +75,16 @@
   --bg: #ffffff;
   --surface: #ffffff;
   --surface-2: #ffffff;
+  --separator: #000000;
   --ink: #000000;
   --ink-2: #000000;
   --line: #000000;
   --accent: #002a80;
   --on-accent: #ffffff;
+  --tint: #ffffff;
   --primary: #000000;
   --on-primary: #ffffff;
   --primary-border: #000000;
-  --hero: #ffffff;
-  --on-hero: #000000;
-  --hero-dots: transparent;
-  --mark-accent: #ffffff;
   --danger: #7a0000;
   --danger-bg: #ffffff;
   --success: #004d1a;
@@ -106,26 +101,53 @@
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-separator: var(--separator);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-line: var(--line);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
+  --color-tint: var(--tint);
   --color-primary: var(--primary);
   --color-on-primary: var(--on-primary);
   --color-primary-border: var(--primary-border);
-  --color-hero: var(--hero);
-  --color-on-hero: var(--on-hero);
   --color-danger: var(--danger);
   --color-danger-bg: var(--danger-bg);
   --color-success: var(--success);
+  --color-brand: var(--brand);
   --font-sans: var(--body-font);
-  --font-display: var(--display-font);
+  --font-display: var(--body-font);
+}
+
+/* Η κλίμακα Dynamic Type της Apple (μέγεθος «Large», το προεπιλεγμένο του iOS). */
+@theme {
+  --text-large-title: 2.125rem; /* 34 */
+  --text-large-title--line-height: 1.2;
+  --text-large-title--letter-spacing: 0.01em;
+  --text-title1: 1.75rem; /* 28 */
+  --text-title1--line-height: 1.21;
+  --text-title2: 1.375rem; /* 22 */
+  --text-title2--line-height: 1.27;
+  --text-title3: 1.25rem; /* 20 */
+  --text-title3--line-height: 1.25;
+  --text-headline: 1.0625rem; /* 17, semibold */
+  --text-headline--line-height: 1.3;
+  --text-body: 1.0625rem; /* 17 */
+  --text-body--line-height: 1.3;
+  --text-body--letter-spacing: -0.01em;
+  --text-callout: 1rem; /* 16 */
+  --text-callout--line-height: 1.31;
+  --text-subheadline: 0.9375rem; /* 15 */
+  --text-subheadline--line-height: 1.33;
+  --text-footnote: 0.8125rem; /* 13 */
+  --text-footnote--line-height: 1.38;
+  --text-caption: 0.75rem; /* 12 */
+  --text-caption--line-height: 1.33;
 }
 
 /* Βασικά στυλ σε @layer base, ώστε να τα παρακάμπτουν οι Tailwind utilities (π.χ. ButtonLink). */
 @layer base {
-  /* textScale: όλα τα μεγέθη είναι σε rem, οπότε μεγαλώνουν μαζί (WCAG 1.4.4). */
+  /* textScale: όλα τα μεγέθη είναι σε rem, οπότε μεγαλώνουν μαζί (WCAG 1.4.4), όπως το Dynamic Type. */
   html {
     font-size: calc(100% * var(--text-scale));
   }
@@ -134,7 +156,10 @@
     background: var(--bg);
     color: var(--ink);
     font-family: var(--body-font);
-    line-height: 1.5;
+    font-size: var(--text-body);
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    -webkit-font-smoothing: antialiased;
     /* Με μεγάλα γράμματα σε στενή οθόνη: σπάσιμο λέξης αντί για οριζόντιο scroll (WCAG 1.4.4, 1.4.10). */
     overflow-wrap: break-word;
     /* Χωρίς αυτόματο συλλαβισμό: δυσκολεύει την ανάγνωση (π.χ. δυσλεξία). */
@@ -156,16 +181,16 @@
     outline: none;
   }
 
-  /* Ορατό focus παντού (WCAG 2.4.7), με αντίθεση ≥ 3:1. */
+  /* Ορατό focus παντού (WCAG 2.4.7), με αντίθεση ≥ 3:1. Όπως το focus ring του iPadOS/macOS. */
   :focus-visible {
     outline: 3px solid var(--focus);
-    outline-offset: 3px;
+    outline-offset: 2px;
   }
 
-  /* Κάρτα-επιλογή με κρυφό radio μέσα: το focus φαίνεται στην κάρτα. */
+  /* Γραμμή λίστας με κρυφό radio/checkbox μέσα: το focus φαίνεται σε όλη τη γραμμή. */
   .ring-within:has(:focus-visible) {
     outline: 3px solid var(--focus);
-    outline-offset: 3px;
+    outline-offset: -3px;
   }
 
   a {
@@ -197,19 +222,58 @@
 
 /* Components layer: οι utilities (π.χ. min-h-28) μπορούν να τα παρακάμψουν. */
 @layer components {
-  /* Στόχοι αφής: ≥ 44px, ≥ 64px με largeTargets. */
+  /* Στόχοι αφής: ≥ 44px (HIG), ≥ 64px με largeTargets. */
   .target {
     min-height: var(--target);
     min-width: var(--target);
   }
 
-  /* Η «ζώνη» της αρχικής και των ειδοποιήσεων (κίτρινη στο ανοιχτό, σκούρα στο σκούρο). */
-  .hero-band {
-    background-color: var(--hero);
-    background-image: radial-gradient(circle at center, var(--hero-dots) 0 5px, transparent 6px);
-    background-size: 28px 28px;
-    color: var(--on-hero);
-    /* Στη ζώνη, οι μπάρες του σήματος «κόβονται» στο χρώμα της ζώνης (στο σκούρο: κίτρινες). */
-    --mark-bars: var(--hero-mark-bars, var(--hero));
+  /* «Υλικό» της Apple για τις μπάρες (πλοήγηση, καρτέλες): ημιδιαφανές με θόλωμα. */
+  .material {
+    background-color: color-mix(in srgb, var(--surface) 82%, transparent);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
   }
+
+  /* Κάρτα: λευκή επιφάνεια με στρογγυλές γωνίες πάνω στο γκρι φόντο (όπως στο iOS). */
+  .card {
+    border-radius: var(--radius-xl);
+    background: var(--surface);
+  }
+
+  /* Λίστα «inset grouped» (όπως οι Ρυθμίσεις του iPhone): στρογγυλεμένη ομάδα, διαχωριστικά με εσοχή. */
+  .list-group {
+    overflow: hidden;
+    border-radius: var(--radius-xl);
+    background: var(--surface);
+  }
+  .list-group > * + * {
+    background-image: linear-gradient(var(--separator), var(--separator));
+    background-size: calc(100% - 1rem) 1px;
+    background-position: right top;
+    background-repeat: no-repeat;
+  }
+}
+
+/* Μείωση διαφάνειας / υψηλή αντίθεση: συμπαγείς μπάρες, χωρίς θόλωμα (όπως «Reduce Transparency»). */
+@media (prefers-reduced-transparency: reduce) {
+  .material {
+    background-color: var(--surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+:root[data-contrast="high"] .material {
+  background-color: var(--surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+:root[data-contrast="high"] .list-group,
+:root[data-contrast="high"] .card {
+  border: var(--border-w) solid var(--line);
+}
+/* Στην υψηλή αντίθεση κάθε κουμπί έχει ορατό περίγραμμα (όχι μόνο γέμισμα). */
+:root[data-contrast="high"] button.target,
+:root[data-contrast="high"] a.target {
+  border: var(--border-w) solid var(--line);
 }

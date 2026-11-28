@@ -8,6 +8,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toPerson, withPerson } from "@/components/greek";
+import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { SendIcon, ShieldIcon } from "@/components/ui/icons";
 import { ErrorNote, InfoNote } from "@/components/ui/notice";
@@ -54,10 +55,10 @@ export function DiscoverList() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-8">
-      <div className="flex flex-col gap-2">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-6 sm:py-8">
+      <div className="flex flex-col gap-1 px-1">
         <PageTitle>Άτομα κοντά σου</PageTitle>
-        <p className="text-lg text-ink-2">Βλέπεις πώς επικοινωνεί ο καθένας, όχι διάγνωση. Μόνο περιοχή, ποτέ απόσταση.</p>
+        <p className="text-body text-ink-2">Βλέπεις πώς επικοινωνεί ο καθένας, όχι διάγνωση. Μόνο περιοχή, ποτέ απόσταση.</p>
       </div>
 
       {error ? (
@@ -67,21 +68,31 @@ export function DiscoverList() {
       ) : null}
 
       {people === null && !error ? (
-        <p role="status">Φόρτωση…</p>
+        <p role="status" className="px-1 text-ink-2">
+          Φόρτωση…
+        </p>
       ) : people && people.length === 0 ? (
         <InfoNote title="Δεν υπάρχει κανείς ακόμα εδώ.">Ξαναδοκίμασε αργότερα.</InfoNote>
       ) : (
         <ul className="flex flex-col gap-4">
           {people?.map((person) => (
             <li key={person.id}>
-              <article
-                aria-labelledby={`person-${person.id}`}
-                className="flex flex-col gap-3 rounded-3xl bg-surface p-4 sm:p-5 [border-width:var(--border-w)] border-solid border-line"
-              >
-                <h2 id={`person-${person.id}`} className="font-display text-2xl font-black">
-                  {person.displayName}, {person.age}
-                </h2>
-                <p className="text-lg">
+              <article aria-labelledby={`person-${person.id}`} className="card flex flex-col gap-3 p-4">
+                <div className="flex items-center gap-3">
+                  <Avatar name={person.displayName} className="size-12 text-title3" />
+                  <div className="flex min-w-0 flex-col">
+                    <h2 id={`person-${person.id}`} className="text-title3 font-semibold">
+                      {person.displayName}, {person.age}
+                    </h2>
+                    {person.verified ? (
+                      <p className="flex items-center gap-1 text-subheadline font-semibold text-success">
+                        <ShieldIcon className="size-4" />
+                        Επαληθευμένο προφίλ
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+                <p className="text-body">
                   {person.area ? (
                     <>
                       <span className="font-semibold">{person.area}</span>
@@ -90,7 +101,7 @@ export function DiscoverList() {
                   ) : null}
                   <span>{person.communicationSummary}</span>
                 </p>
-                {person.bio ? <p className="text-ink-2">{person.bio}</p> : null}
+                {person.bio ? <p className="text-subheadline text-ink-2">{person.bio}</p> : null}
                 {person.interests.length > 0 ? (
                   <div>
                     <h3 className="sr-only">Ενδιαφέροντα</h3>
@@ -98,19 +109,13 @@ export function DiscoverList() {
                       {person.interests.map((interest) => (
                         <li
                           key={interest}
-                          className="rounded-lg bg-surface-2 px-3 py-1 text-sm font-semibold [border-width:var(--border-w)] border-solid border-line"
+                          className="rounded-full bg-surface-2 px-3 py-1 text-footnote font-medium text-ink"
                         >
                           {interest}
                         </li>
                       ))}
                     </ul>
                   </div>
-                ) : null}
-                {person.verified ? (
-                  <p className="flex items-center gap-2 font-semibold text-success">
-                    <ShieldIcon className="size-5" />
-                    Επαληθευμένο προφίλ
-                  </p>
                 ) : null}
                 <Button
                   variant="primary"

@@ -118,6 +118,11 @@ export const LiveIcon = (p: IconProps) => (
     <path d="M6 9v6M10 6v12M14 8v8M18 10v4" />
   </Svg>
 );
+export const ChevronIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M9 5l7 7-7 7" />
+  </Svg>
+);
 export const SettingsIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
@@ -126,7 +131,7 @@ export const SettingsIcon = (p: IconProps) => (
   </Svg>
 );
 
-/** Το σήμα του UNIFY (φούσκα με μπάρες ομιλίας), όπως στο βίντεο. Διακοσμητικό. Χρώμα μπαρών από το θέμα. */
+/** Το σήμα του UNIFY (φούσκα με μπάρες ομιλίας), όπως στο βίντεο. Διακοσμητικό. */
 export function UnifyMark({ className = "h-8 w-9" }: IconProps) {
   return (
     <svg viewBox="0 0 120 110" aria-hidden="true" focusable="false" className={className}>
@@ -134,11 +139,27 @@ export function UnifyMark({ className = "h-8 w-9" }: IconProps) {
         fill="currentColor"
         d="M20 8 H100 A14 14 0 0 1 114 22 V68 A14 14 0 0 1 100 82 H54 L30 104 L33 82 H20 A14 14 0 0 1 6 68 V22 A14 14 0 0 1 20 8 Z"
       />
-      <g style={{ fill: "var(--mark-bars, var(--mark-accent))" }}>
+      <g style={{ fill: "var(--mark-bars, var(--brand))" }}>
         <rect x="38" y="33" width="10" height="24" rx="5" />
         <rect x="55" y="23" width="10" height="44" rx="5" />
         <rect x="72" y="30" width="10" height="30" rx="5" />
       </g>
     </svg>
+  );
+}
+
+/**
+ * Το «εικονίδιο εφαρμογής» του UNIFY (κίτρινο τετράγωνο με στρογγυλές γωνίες, όπως στο iOS).
+ * Το μόνο σημείο όπου εμφανίζεται το κίτρινο της ταυτότητας. Διακοσμητικό.
+ */
+export function AppIcon({ className = "size-8" }: IconProps) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`grid shrink-0 place-items-center rounded-[22%] bg-brand shadow-sm ${className}`}
+      style={{ ["--mark-bars" as string]: "var(--brand)" }}
+    >
+      <UnifyMark className="h-[58%] w-[64%] text-[#14171c]" />
+    </span>
   );
 }

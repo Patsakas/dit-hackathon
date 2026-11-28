@@ -1,9 +1,12 @@
 "use client";
 
 /**
- * Πεδία φόρμας: ΠΑΝΤΑ ορατό label, υπόδειξη και λάθος συνδεδεμένα με aria-describedby.
- * ChoiceGroup: «μία ερώτηση ανά οθόνη» με μεγάλες κάρτες-επιλογές (radio).
- * Switch: διακόπτης με role="switch" και ορατή κατάσταση σε κείμενο (όχι μόνο χρώμα).
+ * Πεδία φόρμας, στο ύφος του iOS, χωρίς να χάνουν τίποτα από την προσβασιμότητα:
+ *  - TextField / TextArea: ΠΑΝΤΑ ορατό label, υπόδειξη και λάθος συνδεδεμένα με aria-describedby,
+ *    περίγραμμα ≥ 3:1 (στο iOS τα πεδία συχνά δεν έχουν περίγραμμα· εδώ χρειάζεται, WCAG 1.4.11).
+ *  - ChoiceGroup / CheckList: λίστα «inset grouped» με ✓ στην επιλογή (όπως οι Ρυθμίσεις του iPhone),
+ *    πάνω σε native radio/checkbox.
+ *  - Switch: ο διακόπτης του iOS, με role="switch" και ορατό «Ναι/Όχι» (όπως οι «Ετικέτες On/Off» του iOS).
  */
 
 import { forwardRef, useId } from "react";
@@ -12,7 +15,7 @@ import { CheckIcon } from "./icons";
 import { ErrorNote } from "./notice";
 
 const INPUT =
-  "w-full rounded-2xl bg-surface px-4 py-3 text-base text-ink placeholder:text-ink-2 " +
+  "w-full rounded-xl bg-surface px-4 py-3 text-body text-ink placeholder:text-ink-2 " +
   "[border-width:var(--border-w)] border-solid border-line target";
 
 type TextAreaProps = Omit<ComponentProps<"textarea">, "id"> & {
@@ -31,12 +34,12 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
   return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={id} className={hideLabel ? "sr-only" : "font-semibold"}>
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className={hideLabel ? "sr-only" : "px-1 text-subheadline font-semibold"}>
         {label}
       </label>
       {hint ? (
-        <p id={hintId} className="text-sm text-ink-2">
+        <p id={hintId} className="px-1 text-footnote text-ink-2">
           {hint}
         </p>
       ) : null}
@@ -60,12 +63,12 @@ export function TextField({ label, hint, error, className = "", ...rest }: TextF
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
   return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="font-semibold">
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="px-1 text-subheadline font-semibold">
         {label}
       </label>
       {hint ? (
-        <p id={hintId} className="text-sm text-ink-2">
+        <p id={hintId} className="px-1 text-footnote text-ink-2">
           {hint}
         </p>
       ) : null}
@@ -87,8 +90,42 @@ export interface Choice<T extends string> {
   description?: string;
 }
 
+/** Μία γραμμή λίστας με κρυφό radio/checkbox: ολόκληρη η γραμμή πατιέται, ✓ δεξιά όταν είναι επιλεγμένη. */
+function ChoiceRow({
+  type,
+  name,
+  value,
+  checked,
+  label,
+  description,
+  onChange,
+}: {
+  type: "radio" | "checkbox";
+  name: string;
+  value: string;
+  checked: boolean;
+  label: string;
+  description?: string;
+  onChange(): void;
+}) {
+  return (
+    <li>
+      <label className="target ring-within flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-surface-2/50">
+        <input type={type} name={name} value={value} checked={checked} onChange={onChange} className="sr-only" />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className={`text-body ${checked ? "font-semibold" : ""}`}>{label}</span>
+          {description ? <span className="text-subheadline text-ink-2">{description}</span> : null}
+        </span>
+        <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center text-accent">
+          {checked ? <CheckIcon className="size-6" /> : null}
+        </span>
+      </label>
+    </li>
+  );
+}
+
 /**
- * Ομάδα επιλογών (radio) σε μεγάλες κάρτες. Το `legend` είναι η ερώτηση της οθόνης.
+ * Ομάδα επιλογών (radio), ως λίστα iOS με ✓. Το `legend` είναι η ερώτηση της οθόνης.
  * Με βελάκια αλλάζει επιλογή (native radio), με Tab φεύγει από την ομάδα.
  */
 export function ChoiceGroup<T extends string>({
@@ -114,58 +151,67 @@ export function ChoiceGroup<T extends string>({
   const descId = description ? `${id}-desc` : undefined;
   return (
     <fieldset
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-3"
       aria-describedby={[descId, error ? errorId : undefined].filter(Boolean).join(" ") || undefined}
     >
-      <legend className="mb-2">{legend}</legend>
+      <legend className="mb-3">{legend}</legend>
       {description ? (
-        <p id={descId} className="text-lg text-ink-2">
+        <p id={descId} className="px-1 text-body text-ink-2">
           {description}
         </p>
       ) : null}
-      <ul className="flex flex-col gap-3">
-        {choices.map((choice) => {
-          const checked = value === choice.value;
-          return (
-            <li key={choice.value}>
-              <label
-                className={`target flex cursor-pointer items-center gap-4 rounded-2xl p-4 [border-width:var(--border-w)] border-solid ${
-                  checked ? "border-primary-border bg-primary text-on-primary" : "border-line bg-surface text-ink hover:bg-surface-2"
-                } ring-within`}
-              >
-                <input
-                  type="radio"
-                  name={name}
-                  value={choice.value}
-                  checked={checked}
-                  onChange={() => onChange(choice.value)}
-                  className="sr-only"
-                />
-                <span
-                  aria-hidden="true"
-                  className={`grid size-8 shrink-0 place-items-center rounded-full [border-width:var(--border-w)] border-solid ${
-                    checked ? "border-on-primary bg-on-primary text-primary" : "border-line bg-surface"
-                  }`}
-                >
-                  {checked ? <CheckIcon className="size-5" /> : null}
-                </span>
-                <span className="flex flex-col">
-                  <span className="text-lg font-bold">{choice.label}</span>
-                  {choice.description ? (
-                    <span className={checked ? "text-on-primary" : "text-ink-2"}>{choice.description}</span>
-                  ) : null}
-                </span>
-              </label>
-            </li>
-          );
-        })}
+      <ul className="list-group">
+        {choices.map((choice) => (
+          <ChoiceRow
+            key={choice.value}
+            type="radio"
+            name={name}
+            value={choice.value}
+            checked={value === choice.value}
+            label={choice.label}
+            description={choice.description}
+            onChange={() => onChange(choice.value)}
+          />
+        ))}
       </ul>
       {error ? <ErrorNote id={errorId} title={error} /> : null}
     </fieldset>
   );
 }
 
-/** Διακόπτης on/off. Η κατάσταση φαίνεται και ως κείμενο («Ναι» / «Όχι»). */
+/** Πολλαπλή επιλογή (checkbox), ως λίστα iOS με ✓. */
+export function CheckList({
+  name,
+  options,
+  selected,
+  onToggle,
+}: {
+  name: string;
+  options: { id: string; label: string }[];
+  selected: string[];
+  onToggle(id: string): void;
+}) {
+  return (
+    <ul className="list-group">
+      {options.map((option) => (
+        <ChoiceRow
+          key={option.id}
+          type="checkbox"
+          name={name}
+          value={option.id}
+          checked={selected.includes(option.id)}
+          label={option.label}
+          onChange={() => onToggle(option.id)}
+        />
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * Διακόπτης on/off, ως γραμμή των Ρυθμίσεων του iPhone. Βάλ' τον μέσα σε `<div className="list-group">`.
+ * Η κατάσταση φαίνεται και ως κείμενο («Ναι» / «Όχι»), όχι μόνο με χρώμα.
+ */
 export function Switch({
   label,
   description,
@@ -179,13 +225,13 @@ export function Switch({
 }) {
   const id = useId();
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-surface p-4 [border-width:var(--border-w)] border-solid border-line">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
       <div className="flex min-w-0 flex-1 basis-48 flex-col">
-        <span id={`${id}-label`} className="font-semibold">
+        <span id={`${id}-label`} className="text-body">
           {label}
         </span>
         {description ? (
-          <span id={`${id}-desc`} className="text-sm text-ink-2">
+          <span id={`${id}-desc`} className="text-footnote text-ink-2">
             {description}
           </span>
         ) : null}
@@ -197,23 +243,23 @@ export function Switch({
         aria-labelledby={`${id}-label`}
         aria-describedby={description ? `${id}-desc` : undefined}
         onClick={() => onChange(!checked)}
-        className={`target inline-flex shrink-0 items-center gap-2 rounded-full px-3 font-semibold [border-width:var(--border-w)] border-solid ${
-          checked ? "border-primary-border bg-primary text-on-primary" : "border-line bg-surface-2 text-ink"
-        }`}
+        className="target inline-flex shrink-0 items-center gap-2 rounded-full px-1"
       >
+        <span aria-hidden="true" className="text-subheadline text-ink-2">
+          {checked ? "Ναι" : "Όχι"}
+        </span>
         <span
           aria-hidden="true"
-          className={`relative h-6 w-11 rounded-full [border-width:var(--border-w)] border-solid ${
-            checked ? "border-on-primary bg-on-primary" : "border-line bg-surface"
+          className={`relative h-[1.9375rem] w-[3.1875rem] rounded-full [border-width:var(--border-w)] border-solid transition-colors ${
+            checked ? "border-success bg-success" : "border-line bg-surface-2"
           }`}
         >
           <span
-            className={`absolute top-0.5 size-4 rounded-full transition-[left] ${
-              checked ? "left-[1.35rem] bg-primary" : "left-0.5 bg-line"
+            className={`absolute top-1/2 size-[1.5625rem] -translate-y-1/2 rounded-full bg-white shadow-md transition-[left] ${
+              checked ? "left-[calc(100%-1.6875rem)]" : "left-[0.125rem]"
             }`}
           />
         </span>
-        <span aria-hidden="true">{checked ? "Ναι" : "Όχι"}</span>
       </button>
     </div>
   );

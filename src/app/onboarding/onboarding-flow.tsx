@@ -20,8 +20,7 @@ import {
 } from "@/components/preferences-form";
 import { useAnnounce } from "@/components/ui/announcer";
 import { Button } from "@/components/ui/button";
-import { ChoiceGroup } from "@/components/ui/fields";
-import { CheckIcon } from "@/components/ui/icons";
+import { CheckList, ChoiceGroup } from "@/components/ui/fields";
 import { ErrorNote, InfoNote } from "@/components/ui/notice";
 import { PageTitle } from "@/components/ui/page-title";
 import { NO_NEEDS, useAccessibility } from "@/features/accessibility/provider";
@@ -128,12 +127,12 @@ export function OnboardingFlow() {
   const errorId = "onboarding-error";
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8 sm:px-8">
-      <div className="flex flex-col gap-2">
-        <p className="font-semibold text-ink-2">
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-6 px-4 py-6 sm:py-10">
+      <div className="flex flex-col gap-2 px-1">
+        <p className="text-footnote font-semibold text-ink-2">
           Βήμα {step} από {TOTAL}
         </p>
-        <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-surface-2">
+        <div aria-hidden="true" className="h-1 overflow-hidden rounded-full bg-surface-2">
           <div className="h-full bg-accent" style={{ width: `${(step / TOTAL) * 100}%` }} />
         </div>
       </div>
@@ -184,50 +183,24 @@ export function OnboardingFlow() {
               Το χρησιμοποιούμε μόνο για να σου προτείνουμε ρυθμίσεις στο επόμενο βήμα. Δεν φαίνεται ποτέ σε
               άλλους. Μπορείς να μη διαλέξεις τίποτα.
             </InfoNote>
-            <ul className="flex flex-col gap-3">
-              {NEED_OPTIONS.map((option) => {
-                const checked = needIds.includes(option.id);
-                return (
-                  <li key={option.id}>
-                    <label
-                      className={`target ring-within flex cursor-pointer items-center gap-4 rounded-2xl p-4 [border-width:var(--border-w)] border-solid ${
-                        checked ? "border-primary-border bg-primary text-on-primary" : "border-line bg-surface hover:bg-surface-2"
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        className="sr-only"
-                        checked={checked}
-                        onChange={() =>
-                          setNeedIds((ids) => (checked ? ids.filter((i) => i !== option.id) : [...ids, option.id]))
-                        }
-                      />
-                      <span
-                        aria-hidden="true"
-                        className={`grid size-8 shrink-0 place-items-center rounded-lg [border-width:var(--border-w)] border-solid ${
-                          checked ? "border-on-primary bg-on-primary text-primary" : "border-line bg-surface"
-                        }`}
-                      >
-                        {checked ? <CheckIcon className="size-5" /> : null}
-                      </span>
-                      <span className="text-lg font-semibold">{option.label}</span>
-                    </label>
-                  </li>
-                );
-              })}
-            </ul>
+            <CheckList
+              name="needs"
+              options={NEED_OPTIONS}
+              selected={needIds}
+              onToggle={(id) => setNeedIds((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]))}
+            />
           </fieldset>
         ) : null}
 
         {step === 5 && prefs ? (
           <section aria-labelledby="review-title" className="flex flex-col gap-6">
             <PageTitle id="review-title">Έλεγξε τις ρυθμίσεις σου</PageTitle>
-            <p className="text-lg text-ink-2">
+            <p className="px-1 text-body text-ink-2">
               Οι αλλαγές φαίνονται αμέσως σε όλη την εφαρμογή. Μπορείς να τις αλλάξεις όποτε θέλεις από τις
               Ρυθμίσεις.
             </p>
             <InfoNote title="Έτσι θα βλέπουν οι άλλοι πώς επικοινωνείς:">
-              <p className="text-lg font-semibold text-ink">«{communicationSummaryFor(prefs)}»</p>
+              <p className="text-headline font-semibold text-ink">«{communicationSummaryFor(prefs)}»</p>
               <p>Μόνο ο τρόπος επικοινωνίας, ποτέ η αναπηρία σου.</p>
             </InfoNote>
             <PreferencesForm value={prefs} onChange={setPrefs} />
@@ -236,21 +209,21 @@ export function OnboardingFlow() {
         ) : null}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-        {step > 1 ? (
-          <Button onClick={() => goTo(step - 1)}>Πίσω</Button>
-        ) : (
-          <span />
-        )}
+      <div className="flex flex-col gap-2 pt-2">
         {step < TOTAL ? (
-          <Button variant="primary" onClick={next} className="text-lg sm:min-w-40">
+          <Button variant="primary" onClick={next} className="w-full py-3.5">
             {step === 4 && needIds.length === 0 ? "Παράλειψη" : "Συνέχεια"}
           </Button>
         ) : (
-          <Button variant="primary" onClick={save} busy={saving} className="text-lg sm:min-w-40">
+          <Button variant="primary" onClick={save} busy={saving} className="w-full py-3.5">
             {saving ? "Αποθήκευση…" : "Αποθήκευση"}
           </Button>
         )}
+        {step > 1 ? (
+          <Button variant="quiet" onClick={() => goTo(step - 1)}>
+            Πίσω
+          </Button>
+        ) : null}
       </div>
     </div>
   );

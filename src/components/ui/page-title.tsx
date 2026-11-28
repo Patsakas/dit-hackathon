@@ -3,8 +3,9 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Ο τίτλος (h1) κάθε οθόνης. Με `focusOnMount` παίρνει το focus όταν εμφανιστεί,
- * ώστε ο screen reader να ξεκινά από την αρχή της νέας οθόνης (π.χ. κάθε βήμα του onboarding).
+ * Ο τίτλος (h1) κάθε οθόνης, ως «Large Title» του iOS (34, bold).
+ * Με `focusOnMount` παίρνει το focus όταν εμφανιστεί, ώστε ο screen reader να ξεκινά από
+ * την αρχή της νέας οθόνης (π.χ. κάθε βήμα του onboarding).
  */
 export function PageTitle({
   children,
@@ -23,13 +24,27 @@ export function PageTitle({
   }, [focusOnMount]);
 
   return (
-    <h1
-      ref={ref}
-      id={id}
-      tabIndex={-1}
-      className={`font-display text-3xl font-black leading-tight tracking-tight text-ink sm:text-4xl ${className}`}
-    >
+    <h1 ref={ref} id={id} tabIndex={-1} className={`text-large-title font-bold text-ink ${className}`}>
       {children}
     </h1>
+  );
+}
+
+/** Τίτλος ενότητας (Title 3, semibold), όπως οι επικεφαλίδες ομάδων στις εφαρμογές της Apple. */
+export function SectionTitle({
+  children,
+  id,
+  as: Tag = "h2",
+  className = "",
+}: {
+  children: React.ReactNode;
+  id?: string;
+  as?: "h2" | "h3";
+  className?: string;
+}) {
+  return (
+    <Tag id={id} className={`px-1 text-title3 font-semibold text-ink ${className}`}>
+      {children}
+    </Tag>
   );
 }

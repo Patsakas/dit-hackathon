@@ -133,22 +133,24 @@ export function Composer({ other, sendMode, suggestions, onSend }: Props) {
   }
 
   return (
-    <section aria-labelledby="composer-title" className="flex flex-col gap-4 rounded-3xl bg-surface-2 p-4 sm:p-5">
+    <section aria-labelledby="composer-title" className="card flex flex-col gap-3 p-3 sm:p-4">
       <h2 id="composer-title" className="sr-only">
         Νέο μήνυμα
       </h2>
 
       {suggestions.length > 0 ? (
         <div className="flex flex-col gap-2">
-          <h3 className="flex items-center gap-2 font-semibold">
-            <SparkleIcon className="size-5 text-accent" />
+          <h3 className="flex flex-wrap items-center gap-x-1.5 px-1 text-footnote font-semibold text-ink-2">
+            <SparkleIcon className="size-4 text-accent" />
             Προτάσεις AI
-            <span className="font-normal text-ink-2">(τίποτα δεν στέλνεται χωρίς εσένα)</span>
+            <span className="font-normal">· τίποτα δεν στέλνεται χωρίς εσένα</span>
           </h3>
           <ul className="flex flex-wrap gap-2">
             {suggestions.map((s) => (
               <li key={s}>
-                <Button onClick={() => applySuggestion(s)}>{s}</Button>
+                <Button variant="accent" onClick={() => applySuggestion(s)} className="rounded-full py-2 text-subheadline">
+                  {s}
+                </Button>
               </li>
             ))}
           </ul>
@@ -160,14 +162,14 @@ export function Composer({ other, sendMode, suggestions, onSend }: Props) {
           <Button
             variant={listening ? "danger" : "primary"}
             onClick={listening ? stopListening : startListening}
-            className="min-h-20 w-full text-xl"
+            className="min-h-16 w-full rounded-full text-title3"
           >
-            {listening ? <StopIcon className="size-8" /> : <MicIcon className="size-8" />}
+            {listening ? <StopIcon className="size-7" /> : <MicIcon className="size-7" />}
             {listening ? "Σταμάτα την ηχογράφηση" : draft ? "Πάτα και συνέχισε να μιλάς" : "Πάτα και μίλα"}
           </Button>
           {listening ? (
-            <p className="flex items-center gap-2 font-semibold">
-              <span aria-hidden="true" className="size-3 animate-pulse rounded-full bg-danger" />
+            <p className="flex items-center justify-center gap-2 text-subheadline font-semibold">
+              <span aria-hidden="true" className="size-2.5 animate-pulse rounded-full bg-danger" />
               Ηχογράφηση…
             </p>
           ) : null}
@@ -190,22 +192,23 @@ export function Composer({ other, sendMode, suggestions, onSend }: Props) {
           }
         }}
         error={error ?? undefined}
-        rows={3}
+        rows={2}
+        className="min-h-20 rounded-2xl"
       />
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="primary" onClick={submit} busy={sending} className="text-lg">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="primary" onClick={submit} busy={sending} className="rounded-full">
           <SendIcon className="size-5" />
           {sending ? "Αποστολή…" : "Αποστολή"}
         </Button>
         {mode === "voice" && draft.trim() ? (
-          <Button onClick={() => void bridge.speak(draft)}>
+          <Button onClick={() => void bridge.speak(draft)} className="rounded-full">
             <PlayIcon className="size-5" />
             Άκου τι θα σταλεί
           </Button>
         ) : null}
         {canListen || mode === "voice" ? (
-          <Button variant="quiet" onClick={switchMode}>
+          <Button variant="quiet" onClick={switchMode} className="ml-auto">
             {mode === "voice" ? "Γράψε αντί να μιλήσεις" : "Μίλα αντί να γράψεις"}
           </Button>
         ) : null}
