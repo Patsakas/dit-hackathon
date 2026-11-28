@@ -468,12 +468,20 @@ export const supabaseData: DataService = {
   },
 
   // ── Live mode: Broadcast + Presence, χωρίς αποθήκευση, χωρίς echo (§3.2) ──
-  joinLiveRoom(roomId, onEvent) {
+  joinLiveRoom(roomId, onEvent, onStatus) {
     let me: string | null = null;
     let channel: RealtimeChannel | null = null;
     let ready = false;
     let left = false;
+    let lastStatus: "connected" | "lost" | null = null;
     const queue: LiveEvent[] = [];
+
+    // Μόνο αλλαγές κατάστασης (όχι ένα "lost" σε κάθε αποτυχημένη επανασύνδεση), και τίποτα μετά το leave().
+    const report = (status: "connected" | "lost") => {
+      if (left || status === lastStatus) return;
+      lastStatus = status;
+      onStatus?.(status);
+    };
 
     const push = (event: LiveEvent) => {
       // Το senderId το βάζουμε εμείς από το session, όχι ο caller.
@@ -482,9 +490,14 @@ export const supabaseData: DataService = {
 
     void (async () => {
       me = await currentUserId();
-      if (!me || left) return;
+      if (left) return;
+      if (!me) return report("lost"); // χωρίς σύνδεση χρήστη δεν μπαίνουμε σε private room
       await closingLiveRooms.get(roomId);
-      await sb().realtime.setAuth();
+      try {
+        await sb().realtime.setAuth();
+      } catch {
+        return report("lost");
+      }
       if (left) return;
 
       // Private κανάλι: το RLS (realtime.messages) αφήνει μόνο τα μέλη της συνομιλίας `roomId`.
@@ -506,13 +519,13 @@ export const supabaseData: DataService = {
         .subscribe(async (status) => {
           if (status === "SUBSCRIBED") {
             ready = true;
+            report("connected");
             await ch.track({ at: Date.now() });
             queue.splice(0).forEach(push);
           } else {
+            // CHANNEL_ERROR / TIMED_OUT / CLOSED. Το supabase-js ξαναπροσπαθεί μόνο του → "connected" ξανά.
             ready = false;
-            if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-              console.warn(`[data] live room: η σύνδεση χάθηκε (${status})`);
-            }
+            report("lost");
           }
         });
     })();

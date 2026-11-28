@@ -231,8 +231,13 @@ export const mockData: DataService = {
     });
   },
 
-  joinLiveRoom(roomId, onEvent) {
+  joinLiveRoom(roomId, onEvent, onStatus) {
     const me = currentUserId() ?? "anonymous";
+    let left = false;
+    // Το BroadcastChannel του browser δεν «χάνεται»: συνδεδεμένο αμέσως (ασύγχρονα, όπως στο Supabase).
+    queueMicrotask(() => {
+      if (!left) onStatus?.("connected");
+    });
     const unsubscribe = onBus((e) => {
       // Τα δικά μου events δεν τα ξαναπαίρνω πίσω
       if (e.kind === "live" && e.roomId === roomId && e.event.senderId !== me) onEvent(e.event);
@@ -243,6 +248,7 @@ export const mockData: DataService = {
         emit({ kind: "live", roomId, event });
       },
       leave() {
+        left = true;
         emit({ kind: "live", roomId, event: { type: "presence", senderId: me, status: "left", at: Date.now() } });
         unsubscribe();
       },

@@ -166,4 +166,22 @@ export const DEMO_PLACES: AccessiblePlace[] = [
     verified: false,
     notes: "Προβολές με υπότιτλους κάθε Πέμπτη (δεν έχει επιβεβαιωθεί).",
   },
+  {
+    // Ταιριάζει σε όλα τα demo πρόσωπα (π.χ. «καφές με τη Μαρία» για τον Δημήτρη). Φανταστικός χώρος.
+    id: "place-4",
+    name: "Καφέ «Ανοιχτή Πόρτα»",
+    category: "cafe",
+    area: "Κολωνός",
+    address: "Οδός Παραδείγματος 14",
+    features: {
+      ...allFalse,
+      stepFreeEntrance: true,
+      accessibleToilet: true,
+      wideSpace: true,
+      tactileOrBraille: true,
+      visualService: true,
+    },
+    verified: true,
+    notes: "Κατάλογος σε braille και παραγγελία από οθόνη στο ταμείο. Τις ώρες αιχμής έχει φασαρία.",
+  },
 ];

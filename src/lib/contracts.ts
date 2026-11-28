@@ -58,7 +58,16 @@ export interface DataService {
   subscribeToMessages(conversationId: string, onMessage: (message: Message) => void): Unsubscribe;
 
   // ── Live mode (transport πραγματικού χρόνου, χωρίς αποθήκευση) ──
-  joinLiveRoom(roomId: string, onEvent: (event: LiveEvent) => void): LiveRoom;
+  /**
+   * `onStatus` (προαιρετικό): "connected" όταν η σύνδεση είναι έτοιμη (και ξανά μετά από επανασύνδεση),
+   * "lost" όταν χαθεί. Για το «Η ζωντανή σύνδεση χάθηκε» (docs/communication-contract.md §7).
+   * Δεν καλείται μετά το `leave()`.
+   */
+  joinLiveRoom(
+    roomId: string,
+    onEvent: (event: LiveEvent) => void,
+    onStatus?: (status: "connected" | "lost") => void,
+  ): LiveRoom;
 
   // ── Ασφάλεια ──
   blockUser(userId: string): Promise<void>;
