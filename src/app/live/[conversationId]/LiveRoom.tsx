@@ -103,6 +103,8 @@ export function LiveRoom({
   const [savedIds, setSavedIds] = useState<Record<string, true>>({});
   const [saveStatus, setSaveStatus] = useState("");
   const [saveError, setSaveError] = useState<string | null>(null);
+  /** `onStatus` του `joinLiveRoom`: «Η ζωντανή σύνδεση χάθηκε» (contract §7). */
+  const [connectionLost, setConnectionLost] = useState(false);
 
   const roomRef = useRef<Room | null>(null);
   const profilesRef = useRef<Record<string, PublicProfile>>({ [me.id]: me });
@@ -359,11 +361,24 @@ export function LiveRoom({
   const join = useCallback(() => {
     if (roomRef.current) return;
     setPhase("live");
-    roomRef.current = data.joinLiveRoom(conversationId, (event) => {
-      // Με τη σειρά που ήρθαν (το πρώτο event ενός αποστολέα περιμένει το προφίλ του).
-      eventChainRef.current = eventChainRef.current.then(() => handleEventRef.current(event)).catch(() => {});
-    });
-  }, [conversationId]);
+    let wasLost = false;
+    roomRef.current = data.joinLiveRoom(
+      conversationId,
+      (event) => {
+        // Με τη σειρά που ήρθαν (το πρώτο event ενός αποστολέα περιμένει το προφίλ του).
+        eventChainRef.current = eventChainRef.current.then(() => handleEventRef.current(event)).catch(() => {});
+      },
+      (status) => {
+        // "lost" → μήνυμα role=alert. "connected" μετά από "lost" → συνεχίζει μόνο του, και το λέμε.
+        setConnectionLost(status === "lost");
+        if (status === "lost") wasLost = true;
+        else if (wasLost) {
+          wasLost = false;
+          announce("Η ζωντανή σύνδεση επανήλθε.");
+        }
+      },
+    );
+  }, [announce, conversationId]);
 
   const leave = useCallback(() => {
     wantListeningRef.current = false;
@@ -375,6 +390,7 @@ export function LiveRoom({
     bridge.stopSpeaking();
     roomRef.current?.leave();
     roomRef.current = null;
+    setConnectionLost(false);
     Object.values(typingTimersRef.current).forEach(clearTimeout);
     typingTimersRef.current = {};
     if (alertTimerRef.current) clearTimeout(alertTimerRef.current);
@@ -595,6 +611,22 @@ export function LiveRoom({
             <span aria-hidden="true">🔔 </span>
             {visualAlert}
           </p>
+        )}
+      </div>
+
+      {/* role=alert μόνιμα στο DOM: έτσι ο screen reader ανακοινώνει το μήνυμα μόλις εμφανιστεί. */}
+      <div role="alert">
+        {phase === "live" && connectionLost && (
+          <div className="flex flex-col gap-3 rounded-xl border-2 border-(--danger) bg-(--danger-bg) p-4">
+            <p className="text-lg font-semibold">
+              <span aria-hidden="true">⚠️ </span>
+              Η ζωντανή σύνδεση χάθηκε. Προσπαθούμε να ξανασυνδεθούμε μόνοι μας.
+            </p>
+            <p className="text-lg">Αν δεν επανέλθει, συνεχίστε με γραπτά μηνύματα.</p>
+            <Link href={`/chat/${conversationId}`} className={`${button.secondary(large)} self-start`}>
+              Συνέχεια στα μηνύματα
+            </Link>
+          </div>
         )}
       </div>
 
