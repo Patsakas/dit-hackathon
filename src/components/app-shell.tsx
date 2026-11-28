@@ -15,12 +15,14 @@ import { Suspense, useEffect } from "react";
 import { useAccessibility, useVisualAlert } from "@/features/accessibility/provider";
 import { AnnouncerProvider } from "./ui/announcer";
 import { Button } from "./ui/button";
-import { AppIcon, ChatIcon, HelpIcon, PeopleIcon, PlaceIcon, UserIcon } from "./ui/icons";
+import { AppIcon, ChatIcon, HeartIcon, HelpIcon, PlaceIcon, UserIcon, UsersIcon } from "./ui/icons";
 
+/** Οι καρτέλες του σχεδίου «Γέφυρα» (Γνωριμίες · Μηνύματα · Κοινότητα · Προφίλ), συν τους Χώρους. */
 const NAV = [
-  { href: "/discover", label: "Άτομα", Icon: PeopleIcon },
+  { href: "/discover", label: "Γνωριμίες", Icon: HeartIcon },
   { href: "/chat", label: "Μηνύματα", Icon: ChatIcon },
   { href: "/places", label: "Χώροι", Icon: PlaceIcon },
+  { href: "/community", label: "Κοινότητα", Icon: UsersIcon },
   { href: "/profile", label: "Προφίλ", Icon: UserIcon },
 ] as const;
 
@@ -86,7 +88,7 @@ function MainNav() {
         και η μπάρα πιάνει το ¼ της οθόνης. Το zoom του browser τη μεγαλώνει κανονικά (WCAG 1.4.4),
         και στον υπολογιστή η πλαϊνή μπάρα μεγαλώνει μαζί με όλα.
       */}
-      <ul className="grid grid-cols-4 gap-[2px] px-[4px] py-[6px] md:flex md:flex-col md:gap-1 md:p-3">
+      <ul className="grid grid-cols-5 gap-[2px] px-[4px] py-[6px] md:flex md:flex-col md:gap-1 md:p-3">
         {NAV.map(({ href, label, Icon }) => {
           const current = pathname === href || pathname.startsWith(`${href}/`);
           return (
@@ -94,7 +96,7 @@ function MainNav() {
               <Link
                 href={href}
                 aria-current={current ? "page" : undefined}
-                className={`target flex flex-col items-center justify-center gap-[2px] rounded-[16px] px-[2px] py-[6px] text-[12px]/[16px] font-medium no-underline md:flex-row md:justify-start md:gap-3 md:rounded-xl md:px-3 md:py-2 md:text-body ${
+                className={`target flex flex-col items-center justify-center gap-[2px] rounded-[16px] px-[2px] py-[6px] text-[11px]/[15px] font-semibold no-underline md:flex-row md:justify-start md:gap-3 md:rounded-xl md:px-3 md:py-2 md:text-body ${
                   current
                     ? "bg-tint font-semibold text-accent md:bg-primary md:text-on-primary"
                     : "text-ink-2 hover:bg-surface-2 md:text-ink"

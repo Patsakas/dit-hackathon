@@ -11,17 +11,18 @@
  */
 
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { fromPerson, themPronoun, withPerson } from "@/components/greek";
+import { fromPerson, themPronoun } from "@/components/greek";
 import { useAnnounce } from "@/components/ui/announcer";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { BackIcon, LiveIcon, PlayIcon, StopIcon } from "@/components/ui/icons";
+import { BackIcon, LiveIcon, PlaceIcon, PlayIcon, SparkleIcon, StopIcon } from "@/components/ui/icons";
 import { Avatar } from "@/components/ui/avatar";
 import { ErrorNote, InfoNote } from "@/components/ui/notice";
 import { PageTitle } from "@/components/ui/page-title";
 import { useSpeechQueue, type SpeechItem } from "@/components/use-speech-queue";
 import { NO_NEEDS, useAccessibility, useVisualAlert } from "@/features/accessibility/provider";
-import { bridge, planDelivery } from "@/features/bridge";
+import { bridge, checkMessage, planDelivery } from "@/features/bridge";
 import { data } from "@/features/data";
 import type { AccessibilityProfile, DeliveryPlan, Message, PublicProfile } from "@/lib/types";
 import { Composer } from "./composer";
@@ -39,6 +40,7 @@ function speechItem(message: Message, plan: DeliveryPlan): SpeechItem {
 
 export function Conversation({ params }: { params: Promise<{ conversationId: string }> }) {
   const { conversationId } = use(params);
+  const searchParams = useSearchParams();
   const { user, profile, prefs } = useAccessibility();
   const announce = useAnnounce();
   const visual = useVisualAlert();
@@ -50,6 +52,13 @@ export function Conversation({ params }: { params: Promise<{ conversationId: str
   const [replies, setReplies] = useState<{ forId: string; texts: string[] } | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const meId = user?.id ?? "";
+  // `?draft=` (π.χ. «Πρότεινέ το» από τους Χώρους): μπαίνει στο πεδίο, ΔΕΝ στέλνεται.
+  // (Το Conversation είναι ήδη μέσα σε <Suspense>, όπως θέλει το useSearchParams.)
+  const [initialDraft] = useState<string | null>(() => searchParams.get("draft")?.slice(0, 500) ?? null);
+  const router = useRouter();
+  useEffect(() => {
+    if (initialDraft) router.replace(`/chat/${encodeURIComponent(conversationId)}`, { scroll: false }); // όχι ξανά μετά από ανανέωση
+  }, [initialDraft, router, conversationId]);
 
   // Το ΔΙΚΟ μου προφίλ (αν δεν έχω κάνει onboarding: οι ουδέτερες ρυθμίσεις).
   const myProfile = useMemo<AccessibilityProfile>(
@@ -100,8 +109,15 @@ export function Conversation({ params }: { params: Promise<{ conversationId: str
       if (message.senderId === meId) return;
 
       const { myProfile, other, announce, visual, speech } = live.current;
-      const plan = planDelivery(message, myProfile, other, false);
       const name = other?.displayName ?? "Χρήστης";
+      // Φύλακας: το ύποπτο μήνυμα ΔΕΝ εκφωνείται ούτε ανακοινώνεται. Ανακοινώνεται η προειδοποίηση.
+      const guard = checkMessage(message.text);
+      if (guard) {
+        announce(`Φύλακας: νέο μήνυμα από ${name}. ${guard.warning} Το μήνυμα είναι κρυμμένο.`);
+        visual.show("Φύλακας: προειδοποίηση για νέο μήνυμα");
+        return;
+      }
+      const plan = planDelivery(message, myProfile, other, false);
       if (plan.announce) announce(`${name}: ${message.text}`);
       if (plan.visualAlert) visual.show(`Νέο μήνυμα ${other ? fromPerson(other) : ""}`.trim());
       if (plan.autoPlay) speech.enqueue(speechItem(message, plan));
@@ -109,9 +125,10 @@ export function Conversation({ params }: { params: Promise<{ conversationId: str
   }, [conversationId, meId]);
 
   // Προτάσεις AI όταν το τελευταίο μήνυμα είναι του άλλου.
+  // (Όχι σε μήνυμα που σημείωσε ο Φύλακας: καμία πρόταση τύπου «Εντάξει, στέλνω».)
   const lastIncomingId = useMemo(() => {
     const last = messages.at(-1);
-    return last && last.senderId !== meId ? last.id : null;
+    return last && last.senderId !== meId && !checkMessage(last.text) ? last.id : null;
   }, [messages, meId]);
   const messagesRef = useRef(messages);
   useEffect(() => {
@@ -179,27 +196,41 @@ export function Conversation({ params }: { params: Promise<{ conversationId: str
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 py-4 sm:py-6">
-      <Link href="/chat" className="target flex items-center gap-0.5 self-start rounded-lg pr-2 text-body text-accent no-underline">
-        <BackIcon className="size-6" />
-        Μηνύματα
-      </Link>
-
-      <div className="flex flex-col items-center gap-2 text-center">
-        {other ? <Avatar name={other.displayName} className="size-16 text-title1" /> : null}
-        <PageTitle className="text-title2!">Συνομιλία {other ? withPerson(other) : ""}</PageTitle>
-        {other ? (
-          <p className="max-w-md text-subheadline text-ink-2">
-            <span className="font-semibold text-ink">Πώς επικοινωνεί:</span> {other.communicationSummary}. Γράψε ή
-            μίλα όπως σε βολεύει: το UNIFY το προσαρμόζει για {themPronoun(other)}.
-          </p>
-        ) : null}
-        <div className="flex flex-wrap justify-center gap-2 pt-1">
-          <ButtonLink href={`/live/${conversationId}`} variant="accent">
-            <LiveIcon className="size-5" />
-            Ζωντανή συζήτηση
-          </ButtonLink>
-          {other ? <SafetyActions other={other} /> : null}
+      {/* Κεφαλίδα συνομιλίας («Γέφυρα»): Πίσω · avatar · όνομα · πώς επικοινωνεί. */}
+      <header className="flex items-center gap-3">
+        <Link
+          href="/chat"
+          className="target grid shrink-0 place-items-center rounded-full text-accent no-underline hover:bg-tint"
+        >
+          <BackIcon className="size-7" />
+          <span className="sr-only">Πίσω στα Μηνύματα</span>
+        </Link>
+        {other ? <Avatar name={other.displayName} tone="primary" className="size-13 text-title2" /> : null}
+        <div className="flex min-w-0 flex-col">
+          <PageTitle className="text-title2! leading-tight">
+            <span className="sr-only">Συνομιλία με </span>
+            {other?.displayName ?? "Συνομιλία"}
+          </PageTitle>
+          {other ? (
+            <p className="text-subheadline font-medium text-ink-2">
+              <span className="sr-only">Πώς επικοινωνεί: </span>
+              {other.communicationSummary}
+            </p>
+          ) : null}
         </div>
+      </header>
+      <div className="flex flex-wrap gap-2">
+        <ButtonLink href={`/live/${conversationId}`} variant="accent" className="rounded-full">
+          <LiveIcon className="size-5" />
+          Ζωντανή συζήτηση
+        </ButtonLink>
+        {other ? (
+          <ButtonLink href={`/places?with=${encodeURIComponent(other.id)}`} variant="accent" className="rounded-full">
+            <PlaceIcon className="size-5" />
+            Μέρος για τους δυο σας
+          </ButtonLink>
+        ) : null}
+        {other ? <SafetyActions other={other} /> : null}
       </div>
 
       {speech.speakingId ? (
@@ -244,7 +275,21 @@ export function Conversation({ params }: { params: Promise<{ conversationId: str
         <div ref={endRef} />
       </section>
 
-      <Composer other={other} sendMode={prefs.sendMode} suggestions={suggestions} onSend={send} />
+      {/* «Η Γέφυρα μεταφράζει»: στατικό κείμενο (όχι live region), λέει τι κάνει η εφαρμογή. */}
+      {other ? (
+        <p className="flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-2 text-center text-subheadline font-bold text-on-primary">
+          <SparkleIcon className="size-5" />
+          Η Γέφυρα προσαρμόζει όσα γράφεις ή λες, για {themPronoun(other)}
+        </p>
+      ) : null}
+
+      <Composer
+        other={other}
+        sendMode={prefs.sendMode}
+        suggestions={suggestions}
+        initialDraft={initialDraft}
+        onSend={send}
+      />
     </div>
   );
 }

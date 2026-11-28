@@ -10,7 +10,7 @@
  *  - Κανένα κουμπί δεν απενεργοποιείται: κενή αποστολή → εξήγηση.
  */
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toPerson } from "@/components/greek";
 import { useAnnounce } from "@/components/ui/announcer";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,8 @@ type Props = {
   other: PublicProfile | null;
   sendMode: AccessibilityPreferences["sendMode"];
   suggestions: string[];
+  /** Κείμενο που μπαίνει στο πεδίο (π.χ. πρόταση χώρου). Ο χρήστης το ελέγχει και το στέλνει ο ίδιος. */
+  initialDraft?: string | null;
   /** null = στάλθηκε, string = μήνυμα λάθους για τον χρήστη. */
   onSend(text: string, kind: "text" | "voice", audio?: Blob): Promise<string | null>;
 };
@@ -37,11 +39,12 @@ function micErrorMessage(error: Error): string {
   return "Δεν ακούσαμε τίποτα. Πάτα ξανά το μικρόφωνο και μίλα, ή γράψε το μήνυμα.";
 }
 
-export function Composer({ other, sendMode, suggestions, onSend }: Props) {
+export function Composer({ other, sendMode, suggestions, initialDraft, onSend }: Props) {
   const announce = useAnnounce();
   const canListen = bridge.isListeningSupported();
   const [mode, setMode] = useState<"text" | "voice">(sendMode === "voice" && canListen ? "voice" : "text");
-  const [draft, setDraft] = useState("");
+  // Το Composer εμφανίζεται αφού φορτώσει η συνομιλία, οπότε το initialDraft είναι ήδη γνωστό.
+  const [draft, setDraft] = useState(initialDraft ?? "");
   const [fromVoice, setFromVoice] = useState(false);
   const [listening, setListening] = useState(false);
   const [sending, setSending] = useState(false);
@@ -56,6 +59,12 @@ export function Composer({ other, sendMode, suggestions, onSend }: Props) {
   const textarea = useRef<HTMLTextAreaElement>(null);
 
   const recipient = other ? toPerson(other) : "";
+
+  useEffect(() => {
+    if (!initialDraft) return;
+    textarea.current?.focus();
+    announce("Η πρόταση μπήκε στο πεδίο. Έλεγξέ την και πάτα «Στείλε».");
+  }, [initialDraft, announce]);
 
   function startListening() {
     setError(null);
@@ -132,18 +141,33 @@ export function Composer({ other, sendMode, suggestions, onSend }: Props) {
     announce(next === "voice" ? "Τώρα στέλνεις μιλώντας." : "Τώρα στέλνεις γράφοντας.");
   }
 
+  const micButton = (big: boolean) => (
+    <Button
+      variant={listening ? "danger" : "cta"}
+      onClick={listening ? stopListening : startListening}
+      className={big ? "min-h-16 w-full rounded-full text-title3" : "size-14 shrink-0 rounded-full p-0!"}
+    >
+      {listening ? <StopIcon className={big ? "size-7" : "size-6"} /> : <MicIcon className={big ? "size-7" : "size-7"} />}
+      {big ? (
+        listening ? "Σταμάτα την ηχογράφηση" : draft ? "Πάτα και συνέχισε να μιλάς" : "Πάτα και μίλα"
+      ) : (
+        <span className="sr-only">{listening ? "Σταμάτα την ηχογράφηση" : "Μίλα αντί να γράψεις"}</span>
+      )}
+    </Button>
+  );
+
   return (
-    <section aria-labelledby="composer-title" className="card flex flex-col gap-3 p-3 sm:p-4">
+    <section aria-labelledby="composer-title" className="card flex flex-col gap-3 p-3 shadow-[var(--shadow-card)] sm:p-4">
       <h2 id="composer-title" className="sr-only">
         Νέο μήνυμα
       </h2>
 
       {suggestions.length > 0 ? (
         <div className="flex flex-col gap-2">
-          <h3 className="flex flex-wrap items-center gap-x-1.5 px-1 text-footnote font-semibold text-ink-2">
+          <h3 className="flex flex-wrap items-center gap-x-1.5 px-1 text-footnote font-bold text-ink-2">
             <SparkleIcon className="size-4 text-accent" />
             Προτάσεις AI
-            <span className="font-normal">· τίποτα δεν στέλνεται χωρίς εσένα</span>
+            <span className="font-medium">· τίποτα δεν στέλνεται χωρίς εσένα</span>
           </h3>
           <ul className="flex flex-wrap gap-2">
             {suggestions.map((s) => (
@@ -157,59 +181,54 @@ export function Composer({ other, sendMode, suggestions, onSend }: Props) {
         </div>
       ) : null}
 
-      {mode === "voice" ? (
-        <div className="flex flex-col gap-2">
-          <Button
-            variant={listening ? "danger" : "primary"}
-            onClick={listening ? stopListening : startListening}
-            className="min-h-16 w-full rounded-full text-title3"
-          >
-            {listening ? <StopIcon className="size-7" /> : <MicIcon className="size-7" />}
-            {listening ? "Σταμάτα την ηχογράφηση" : draft ? "Πάτα και συνέχισε να μιλάς" : "Πάτα και μίλα"}
-          </Button>
-          {listening ? (
-            <p className="flex items-center justify-center gap-2 text-subheadline font-semibold">
-              <span aria-hidden="true" className="size-2.5 animate-pulse rounded-full bg-danger" />
-              Ηχογράφηση…
-            </p>
-          ) : null}
-        </div>
+      {/* Όσοι στέλνουν με φωνή: μεγάλο μικρόφωνο πρώτα. Οι υπόλοιποι: το μικρόφωνο δίπλα στο πεδίο. */}
+      {mode === "voice" ? micButton(true) : null}
+      {listening ? (
+        <p className="flex items-center justify-center gap-2 text-subheadline font-bold">
+          <span aria-hidden="true" className="size-2.5 animate-pulse rounded-full bg-danger" />
+          Ηχογράφηση…
+        </p>
       ) : null}
 
-      <TextArea
-        ref={textarea}
-        label={mode === "voice" ? "Τι θα σταλεί (μπορείς να το διορθώσεις)" : `Μήνυμα ${recipient}`}
-        hint={mode === "text" ? "Enter: αποστολή · Shift + Enter: νέα γραμμή" : undefined}
-        value={draft}
-        onChange={(e) => {
-          setDraft(e.target.value);
-          if (error) setError(null);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-            e.preventDefault();
-            void submit();
-          }
-        }}
-        error={error ?? undefined}
-        rows={2}
-        className="min-h-20 rounded-2xl"
-      />
+      <div className="flex items-end gap-2">
+        <TextArea
+          ref={textarea}
+          label={fromVoice ? "Τι θα σταλεί (μπορείς να το διορθώσεις)" : `Μήνυμα ${recipient}`}
+          hint="Enter: αποστολή · Shift + Enter: νέα γραμμή"
+          value={draft}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            if (error) setError(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              void submit();
+            }
+          }}
+          error={error ?? undefined}
+          rows={1}
+          placeholder="Γράψε…"
+          className="min-h-14 rounded-3xl"
+          wrapperClassName="min-w-0 flex-1"
+        />
+        {mode === "text" && canListen ? micButton(false) : null}
+      </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="primary" onClick={submit} busy={sending} className="rounded-full">
+        <Button variant="primary" onClick={submit} busy={sending} className="rounded-full shadow-[var(--shadow-primary)]">
           <SendIcon className="size-5" />
-          {sending ? "Αποστολή…" : "Αποστολή"}
+          {sending ? "Αποστολή…" : "Στείλε"}
         </Button>
-        {mode === "voice" && draft.trim() ? (
+        {fromVoice && draft.trim() ? (
           <Button onClick={() => void bridge.speak(draft)} className="rounded-full">
             <PlayIcon className="size-5" />
             Άκου τι θα σταλεί
           </Button>
         ) : null}
-        {canListen || mode === "voice" ? (
+        {mode === "voice" ? (
           <Button variant="quiet" onClick={switchMode} className="ml-auto">
-            {mode === "voice" ? "Γράψε αντί να μιλήσεις" : "Μίλα αντί να γράψεις"}
+            Γράψε αντί να μιλήσεις
           </Button>
         ) : null}
       </div>

@@ -8,10 +8,11 @@
  * Χωρίς κανένα: 503, και ο client πέφτει αμέσως στη φωνή του browser.
  *
  * Κανόνες: τα keys μένουν ΜΟΝΟ εδώ (server). Δεν γράφουμε ποτέ το κείμενο σε logs.
- * TODO (P1, όταν μπει το Supabase): `getRequestUserId(request)` από το backend → 401 αν `null` (contract §3.5).
+ * Ταυτότητα: το POST θέλει session (`rejectAnonymous`, contract §3.5). Το GET λέει μόνο τον πάροχο, χωρίς κόστος.
  */
 
 import { connection } from "next/server";
+import { rejectAnonymous } from "../_lib/http";
 
 const MAX_TEXT_LENGTH = 1000;
 const UPSTREAM_TIMEOUT_MS = 8000;
@@ -96,6 +97,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const denied = await rejectAnonymous(request);
+  if (denied) return denied;
   const provider = activeProvider();
   if (!provider) {
     return Response.json({ error: "Δεν έχει ρυθμιστεί cloud φωνή." }, { status: 503 });

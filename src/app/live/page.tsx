@@ -2,10 +2,10 @@
 
 /**
  * /live: «Με ποιον θες να μιλήσεις ζωντανά;» Ιδιοκτησία: branch `ai-bridge`.
- * Το frontend μπορεί επίσης να ανοίγει απευθείας το `/live/<conversationId>` από το chat.
+ * Δείχνει μόνο όσους έχω ήδη συνομιλία (μετά από match). Το chat ανοίγει επίσης απευθείας το `/live/<conversationId>`.
  */
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { data } from "@/features/data";
 import type { PublicProfile } from "@/lib/types";
@@ -27,26 +27,35 @@ export default function LiveLobbyPage() {
   );
 }
 
+type Contact = { conversationId: string; person: PublicProfile };
+
+/**
+ * Μόνο όσοι έχουν ήδη συνομιλία μαζί μου: συνομιλία ανοίγει ΜΟΝΟ μετά από match (contract §3.6).
+ * Για τους υπόλοιπους δείχνουμε τον δρόμο: Ανακάλυψη → like → match.
+ */
 function PeopleList({ me, large, onSignOut }: { me: PublicProfile; large: boolean; onSignOut(): void }) {
-  const router = useRouter();
-  const [people, setPeople] = useState<PublicProfile[] | null>(null);
+  const [contacts, setContacts] = useState<Contact[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    data.listDiscover().then(setPeople, () =>
-      setError("Δεν φορτώθηκε η λίστα ατόμων. Ανανέωσε τη σελίδα για να ξαναδοκιμάσεις."),
-    );
-  }, []);
-
-  async function start(other: PublicProfile) {
-    setError(null);
-    try {
-      const conversation = await data.getOrCreateConversation(other.id);
-      router.push(`/live/${encodeURIComponent(conversation.id)}`);
-    } catch {
-      setError(`Δεν ξεκίνησε η συζήτηση με ${other.displayName}. Πάτα ξανά το κουμπί.`);
-    }
-  }
+    let cancelled = false;
+    (async () => {
+      const conversations = await data.listConversations();
+      const found = await Promise.all(
+        conversations.map(async (conversation): Promise<Contact | null> => {
+          const otherId = conversation.memberIds.find((id) => id !== me.id);
+          const person = otherId ? await data.getProfile(otherId) : null;
+          return person ? { conversationId: conversation.id, person } : null;
+        }),
+      );
+      if (!cancelled) setContacts(found.filter((c): c is Contact => c !== null));
+    })().catch(() => {
+      if (!cancelled) setError("Δεν φορτώθηκαν οι συζητήσεις σου. Ανανέωσε τη σελίδα για να ξαναδοκιμάσεις.");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [me.id]);
 
   return (
     <>
@@ -75,19 +84,33 @@ function PeopleList({ me, large, onSignOut }: { me: PublicProfile; large: boolea
         <h2 id="people-title" className="text-2xl font-bold">
           Με ποιον θες να μιλήσεις;
         </h2>
-        {people === null && !error && <p role="status">Φόρτωση…</p>}
-        {people?.length === 0 && <p>Δεν υπάρχει ακόμα κανείς στη λίστα.</p>}
+        {contacts === null && !error && <p role="status">Φόρτωση…</p>}
+        {contacts?.length === 0 && (
+          <p className="text-lg">Δεν έχεις ακόμα συζήτηση με κανέναν.</p>
+        )}
         <ul className="flex flex-col gap-3">
-          {people?.map((person) => (
-            <li key={person.id} className="flex flex-col gap-2 rounded-xl border-2 border-(--line) p-4">
+          {contacts?.map(({ conversationId, person }) => (
+            <li key={conversationId} className="flex flex-col gap-2 rounded-xl border-2 border-(--line) p-4">
               <h3 className="text-xl font-semibold">{person.displayName}</h3>
               <p>{person.communicationSummary}</p>
-              <button type="button" className={`${button.primary(large)} self-start`} onClick={() => start(person)}>
+              <Link
+                href={`/live/${encodeURIComponent(conversationId)}`}
+                className={`${button.primary(large)} self-start`}
+              >
                 Ξεκίνα ζωντανή συζήτηση με {person.displayName}
-              </button>
+              </Link>
             </li>
           ))}
         </ul>
+        {contacts !== null && (
+          <p className="text-lg">
+            Για να μιλήσεις με κάποιον καινούργιο, πρώτα κάνε like στο προφίλ του. Όταν σου κάνει κι εκείνος, ανοίγει η
+            συζήτηση.{" "}
+            <Link href="/discover" className={`${button.secondary(large)} mt-2 inline-flex`}>
+              Πήγαινε στην Ανακάλυψη
+            </Link>
+          </p>
+        )}
       </section>
     </>
   );

@@ -1,71 +1,82 @@
 @import "tailwindcss";
 
 /*
- * UNIFY design tokens, κατά τα Apple Human Interface Guidelines (iOS).
+ * UNIFY design tokens, με την εμφάνιση της «Γέφυρας» (Claude Design, 28/11/2026).
  *
- *  - Γραμματοσειρά: η γραμματοσειρά του συστήματος (SF Pro σε iPhone/Mac, με ελληνικά). Η SF δεν
- *    επιτρέπεται ως webfont, οπότε αλλού πέφτει στην Inter, που της μοιάζει.
- *  - Τυπογραφία: η κλίμακα Dynamic Type της Apple (Large Title 34, Body 17, Footnote 13…), σε rem,
- *    ώστε να μεγαλώνει με το --text-scale του χρήστη.
- *  - Χρώματα: τα Apple system colors. Όπου τα προεπιλεγμένα ΔΕΝ περνούν WCAG AA (π.χ. systemBlue
- *    #007AFF σε λευκό = 4.0:1, systemGray = 3.3:1), οι παραλλαγές «Increase Contrast» της Apple.
- *    Ελάχιστη αντίθεση κειμένου: 4.7:1 (ανοιχτό), 4.7:1 (σκούρο). Περιγράμματα/focus ≥ 3:1.
- *  - Σκούρο: ακολουθεί το σύστημα, όπως κάθε εφαρμογή iOS.
+ *  - Γραμματοσειρά: Manrope (με ελληνικά), από το next/font.
+ *  - Χρώματα: μωβ (#6D3BFF) για τα δικά μου μηνύματα και τις κύριες ενέργειες, πορτοκαλί (#FF7A45)
+ *    για την πιο σημαντική ενέργεια της οθόνης (`cta`), σκούρο μωβ (#2A1257) για το κείμενο.
+ *    Όπου τα χρώματα του σχεδίου ΔΕΝ περνούν WCAG AA τα διορθώσαμε:
+ *      · focus: σκούρο μωβ, όχι πορτοκαλί (το πορτοκαλί σε λιλά φόντο = 2.3:1, θέλει ≥ 3:1)
+ *      · κόκκινο λάθους #C4271B (το #D92D20 σε λιλά = 4.3:1)
+ *      · περιγράμματα πεδίων #7B6AA6 (το #E2DAF7 = 1.4:1)
+ *    Ελάχιστη αντίθεση κειμένου 4.6:1, περιγράμματα/focus ≥ 3:1. Το πορτοκαλί μόνο ως φόντο, με σκούρο κείμενο.
+ *  - Σκούρο: ακολουθεί το σύστημα (το «νυχτερινό» μωβ της βιντεοκλήσης).
  *  - Οι προτιμήσεις του χρήστη μπαίνουν στο <html> από το AccessibilityProvider:
  *    --text-scale, data-contrast="high", data-motion="reduce", data-targets="large".
  */
 :root {
-  --bg: #f2f2f7; /* systemGroupedBackground */
-  --surface: #ffffff; /* secondarySystemGroupedBackground (κελιά, κάρτες) */
-  --surface-2: #e5e5ea; /* systemGray5: γκρι κουμπιά, ετικέτες, εισερχόμενα μηνύματα */
-  --separator: #c6c6c8; /* opaqueSeparator (διακοσμητικό) */
-  --ink: #000000; /* label */
-  --ink-2: #5e5e63; /* secondaryLabel (αδιαφανές, ≥ 4.5:1) */
-  --line: #8a8a8e; /* περιγράμματα πεδίων/διακοπτών (≥ 3:1) */
-  --accent: #0040dd; /* systemBlue, Increase Contrast */
+  --bg: #f4f0ff; /* φόντο οθόνης */
+  --surface: #ffffff; /* κάρτες, λίστες */
+  --surface-2: #e6e0f2; /* εισερχόμενα μηνύματα, γκρι κουμπιά, ετικέτες */
+  --separator: #d9cff5; /* διακοσμητικό */
+  --ink: #2a1257; /* κύριο κείμενο (14:1) */
+  --ink-2: #5a4a80; /* δευτερεύον κείμενο (≥ 6:1) */
+  --line: #7b6aa6; /* περιγράμματα πεδίων/διακοπτών (≥ 3:1) */
+  --accent: #4b1fd1; /* κείμενο-σύνδεσμοι, tinted κουμπιά (≥ 7:1) */
   --on-accent: #ffffff;
-  --tint: #dce6fb; /* tinted κουμπιά (μπλε κείμενο σε απαλό μπλε) */
-  --primary: #0040dd; /* filled κουμπιά, δικά μου μηνύματα */
+  --tint: #ede6ff; /* απαλό μωβ: tinted κουμπιά, τρέχουσα καρτέλα */
+  --primary: #6d3bff; /* filled κουμπιά, δικά μου μηνύματα (λευκό κείμενο 5.7:1) */
   --on-primary: #ffffff;
-  --primary-border: #0040dd;
-  --danger: #d70015; /* systemRed, Increase Contrast */
-  --danger-bg: #fdecec;
-  --success: #1e7b35; /* systemGreen, σκουρότερο για ≥ 4.5:1 */
-  --focus: #0040dd;
+  --primary-border: #6d3bff;
+  --cta: #ff7a45; /* πορτοκαλί: η πιο σημαντική ενέργεια (ΜΟΝΟ φόντο) */
+  --on-cta: #2a1257; /* 6.1:1 */
+  --danger: #c4271b;
+  --danger-bg: #fbeceb;
+  --success: #1e7b35;
+  --focus: #4b1fd1;
   --brand: #ffd21f; /* το κίτρινο του UNIFY: μόνο στο εικονίδιο της εφαρμογής */
+  --hero-from: #2a1257; /* μωβ διαβάθμιση (Όρια, κεφαλίδες) */
+  --hero-to: #6d3bff;
 
-  --body-font: -apple-system, BlinkMacSystemFont, var(--font-inter), "Segoe UI", system-ui, sans-serif;
-  --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-xl: 12px; /* κουμπιά, ομάδες λίστας (inset grouped) */
-  --radius-2xl: 16px;
-  --radius-3xl: 20px; /* φούσκες μηνυμάτων */
+  --body-font: var(--font-manrope), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 14px; /* κουμπιά */
+  --radius-2xl: 20px; /* κάρτες */
+  --radius-3xl: 22px; /* φούσκες μηνυμάτων */
   --border-w: 1px;
-  --icon-stroke: 1.7;
-  --target: 44px; /* HIG: ελάχιστος στόχος 44×44 pt */
+  --icon-stroke: 2;
+  --shadow-card: 0 12px 30px rgb(42 18 87 / 0.1);
+  --shadow-cta: 0 8px 18px rgb(255 122 69 / 0.4);
+  --shadow-primary: 0 10px 22px rgb(109 59 255 / 0.3);
+  --target: 44px; /* ελάχιστος στόχος 44×44 */
   --text-scale: 1;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-contrast="high"]) {
-    --bg: #000000;
-    --surface: #1c1c1e;
-    --surface-2: #2c2c2e;
-    --separator: #38383a;
+    --bg: #120a24;
+    --surface: #1e1438;
+    --surface-2: #2c2150;
+    --separator: #3a2a66;
     --ink: #ffffff;
-    --ink-2: #aeaeb2;
-    --line: #7c7c80;
-    --accent: #409cff;
-    --on-accent: #000000;
-    --tint: #0b2a5c;
-    --primary: #1e6fe8;
+    --ink-2: #c9c2da;
+    --line: #8d7fb8;
+    --accent: #b39dff;
+    --on-accent: #120a24;
+    --tint: #2e1f5e;
+    --primary: #7c4dff;
     --on-primary: #ffffff;
-    --primary-border: #1e6fe8;
-    --danger: #ff6961;
-    --danger-bg: #3a1715;
+    --primary-border: #7c4dff;
+    --cta: #ff7a45;
+    --on-cta: #2a1257;
+    --danger: #ff8a80;
+    --danger-bg: #3a1716;
     --success: #30db5b;
-    --focus: #409cff;
+    --focus: #b39dff;
+    --shadow-card: 0 12px 30px rgb(0 0 0 / 0.35);
     color-scheme: dark;
   }
 }
@@ -89,6 +100,13 @@
   --danger-bg: #ffffff;
   --success: #004d1a;
   --focus: #000000;
+  --cta: #000000;
+  --on-cta: #ffffff;
+  --hero-from: #000000;
+  --hero-to: #000000;
+  --shadow-card: none;
+  --shadow-cta: none;
+  --shadow-primary: none;
   --border-w: 3px;
   color-scheme: light;
 }
@@ -111,6 +129,8 @@
   --color-primary: var(--primary);
   --color-on-primary: var(--on-primary);
   --color-primary-border: var(--primary-border);
+  --color-cta: var(--cta);
+  --color-on-cta: var(--on-cta);
   --color-danger: var(--danger);
   --color-danger-bg: var(--danger-bg);
   --color-success: var(--success);

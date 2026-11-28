@@ -70,3 +70,10 @@ export function themPronoun(profile: Pick<PublicProfile, "gender">): string {
   const g = genderOf(profile);
   return g === "f" ? "εκείνη" : g === "m" ? "εκείνον" : "τον άλλον";
 }
+
+/** Ονομαστική με άρθρο: «ο Δημήτρης», «η Μαρία» (χωρίς φύλο: σκέτο το όνομα). */
+export function personNominative(profile: Pick<PublicProfile, "displayName" | "gender">): string {
+  const g = genderOf(profile);
+  const name = profile.displayName.trim();
+  return g === "m" ? `ο ${name}` : g === "f" ? `η ${name}` : name;
+}

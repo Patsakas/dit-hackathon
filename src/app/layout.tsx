@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Manrope } from "next/font/google";
 import { AccessibilityProvider } from "@/features/accessibility/provider";
 import { AppShell } from "@/components/app-shell";
 import "./globals.css";
 
-// Γραμματοσειρά: η γραμματοσειρά του συστήματος (SF Pro σε iPhone/Mac). Η Inter (με ελληνικά)
-// είναι το fallback για Windows/Android, γιατί η SF δεν επιτρέπεται ως webfont.
-const inter = Inter({ variable: "--font-inter", subsets: ["latin", "greek"] });
+// Γραμματοσειρά της «Γέφυρας»: Manrope, με ελληνικά. Φορτώνεται από το next/font (self-hosted στο build),
+// οπότε δουλεύει και χωρίς internet στη σκηνή.
+const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin", "greek"] });
 
 export const metadata: Metadata = {
   title: {
@@ -21,14 +21,14 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f2f2f7" },
-    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f0ff" },
+    { media: "(prefers-color-scheme: dark)", color: "#120a24" },
   ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="el" className={`${inter.variable} h-full`}>
+    <html lang="el" className={`${manrope.variable} h-full`}>
       <body className="min-h-full flex flex-col">
         <AccessibilityProvider>
           <AppShell>{children}</AppShell>
