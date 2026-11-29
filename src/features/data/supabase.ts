@@ -19,6 +19,9 @@ import {
   type PromptId,
 } from "./dating";
 import { checkAvatar, checkPlaceReport, type DataExtras } from "./extras";
+import type { CallSignal } from "./call";
+import { checkIntimateText, type Boundaries, type IntimacyState, type IntimateMessage } from "./intimacy";
+import { checkPhoto, type PhotoPosition, type ProfilePhoto } from "./photos";
 import type {
   AccessibilityProfile,
   AccessiblePlace,
@@ -278,6 +281,7 @@ async function loadConversations(onlyIds?: string[]): Promise<Conversation[]> {
 const closingLiveRooms = new Map<string, Promise<unknown>>();
 
 const PROMPT_AUDIO_BUCKET = "prompt-audio";
+const PHOTO_BUCKET = "profile-photos";
 const INTENT_ORDER: Intent[] = ["friendship", "relationship", "intimacy"];
 
 interface AnswerRow {
@@ -309,6 +313,29 @@ async function toAnswers(rows: AnswerRow[]): Promise<PromptAnswer[]> {
     text: r.text,
     audioUrl: r.audio_path ? signed.get(r.audio_path) : undefined,
   }));
+}
+
+interface IntimateRow {
+  id: string;
+  conversation_id: string;
+  sender_id: string;
+  kind: "text" | "voice";
+  text: string;
+  created_at: string;
+}
+
+const toIntimate = (r: IntimateRow): IntimateMessage => ({
+  id: r.id,
+  conversationId: r.conversation_id,
+  senderId: r.sender_id,
+  kind: r.kind,
+  text: r.text,
+  createdAt: r.created_at,
+});
+
+function toIntimacyState(data: unknown): IntimacyState {
+  const d = (data ?? {}) as { i_consented?: boolean; active?: boolean; eligible?: boolean };
+  return { iConsented: Boolean(d.i_consented), active: Boolean(d.active), eligible: Boolean(d.eligible) };
 }
 
 function audioExtension(mimeType: string): string {
@@ -824,6 +851,225 @@ export const supabaseExtras: DataExtras = {
         },
       ];
     });
+  },
+
+  // ── Φωτογραφίες προφίλ ──
+  async listPhotos(userIds) {
+    await requireUserId();
+    const ids = userIds.filter((id) => UUID_RE.test(id));
+    const out: Record<string, ProfilePhoto[]> = {};
+    if (ids.length === 0) return out;
+    // Το RLS (can_see_photos) αφήνει μόνο όσες επιτρέπεται να δω (π.χ. όχι πριν το match, αν το ζήτησε).
+    const { data, error } = await sb()
+      .from("profile_photos")
+      .select("id, user_id, position, path, alt, ai_generated")
+      .in("user_id", ids)
+      .order("position");
+    if (error) fail("Οι φωτογραφίες δεν φορτώθηκαν.", error);
+    const rows = (data ?? []) as {
+      id: string;
+      user_id: string;
+      position: PhotoPosition;
+      path: string;
+      alt: string;
+      ai_generated: boolean;
+    }[];
+    const signed = new Map<string, string>();
+    if (rows.length > 0) {
+      const { data: urls } = await sb()
+        .storage.from(PHOTO_BUCKET)
+        .createSignedUrls(
+          rows.map((r) => r.path),
+          SIGNED_URL_SECONDS,
+        );
+      for (const u of urls ?? []) if (u.path && u.signedUrl && !u.error) signed.set(u.path, u.signedUrl);
+    }
+    for (const r of rows) {
+      const url = signed.get(r.path);
+      if (!url) continue;
+      (out[r.user_id] ??= []).push({
+        id: r.id,
+        userId: r.user_id,
+        position: r.position,
+        url,
+        alt: r.alt,
+        aiGenerated: r.ai_generated,
+      });
+    }
+    return out;
+  },
+
+  async uploadProfilePhoto(image, position, alt) {
+    const me = await requireUserId();
+    checkPhoto(image, alt);
+    const ext = image.type === "image/png" ? "png" : image.type === "image/webp" ? "webp" : "jpg";
+    const path = `${me}/${uuid()}.${ext}`;
+    const up = await sb().storage.from(PHOTO_BUCKET).upload(path, image, { contentType: image.type });
+    if (up.error) fail("Η φωτογραφία δεν ανέβηκε. Δοκίμασε ξανά.", up.error);
+    // Η παλιά φωτογραφία της ίδιας θέσης φεύγει (και από το Storage).
+    const { data: old } = await sb().from("profile_photos").select("path").eq("user_id", me).eq("position", position).maybeSingle();
+    const { data, error } = await sb()
+      .from("profile_photos")
+      .upsert({ user_id: me, position, path, alt: alt.trim(), ai_generated: false }, { onConflict: "user_id,position" })
+      .select("id")
+      .single();
+    if (error || !data) fail("Η φωτογραφία δεν αποθηκεύτηκε. Δοκίμασε ξανά.", error);
+    const oldPath = (old as { path: string } | null)?.path;
+    if (oldPath && oldPath !== path) await sb().storage.from(PHOTO_BUCKET).remove([oldPath]);
+    const { data: url } = await sb().storage.from(PHOTO_BUCKET).createSignedUrl(path, SIGNED_URL_SECONDS);
+    return {
+      id: (data as { id: string }).id,
+      userId: me,
+      position,
+      url: url?.signedUrl ?? "",
+      alt: alt.trim(),
+      aiGenerated: false,
+    };
+  },
+
+  async deleteProfilePhoto(position) {
+    const me = await requireUserId();
+    const { data } = await sb().from("profile_photos").select("path").eq("user_id", me).eq("position", position).maybeSingle();
+    const { error } = await sb().from("profile_photos").delete().eq("user_id", me).eq("position", position);
+    if (error) fail("Η φωτογραφία δεν σβήστηκε. Δοκίμασε ξανά.", error);
+    const path = (data as { path: string } | null)?.path;
+    if (path) await sb().storage.from(PHOTO_BUCKET).remove([path]);
+  },
+
+  async getPhotosAfterMatch() {
+    const me = await requireUserId();
+    const { data } = await sb().from("profiles").select("photos_after_match").eq("id", me).maybeSingle();
+    return Boolean((data as { photos_after_match?: boolean } | null)?.photos_after_match);
+  },
+
+  async setPhotosAfterMatch(value) {
+    const me = await requireUserId();
+    const { error } = await sb().from("profiles").update({ photos_after_match: value }).eq("id", me);
+    if (error) fail("Η ρύθμιση δεν αποθηκεύτηκε. Δοκίμασε ξανά.", error);
+  },
+
+  // ── Έρωτας · 18+ ──
+  async getIntimacyState(otherUserId) {
+    await requireUserId();
+    if (!UUID_RE.test(otherUserId)) return { iConsented: false, active: false, eligible: false };
+    const { data, error } = await sb().rpc("intimacy_state", { other: otherUserId });
+    if (error) fail("Η κατάσταση δεν φορτώθηκε.", error);
+    return toIntimacyState(data);
+  },
+
+  async setIntimacyConsent(otherUserId, consent) {
+    await requireUserId();
+    const { data, error } = await sb().rpc("set_intimacy_consent", { other: otherUserId, consent });
+    if (error) fail(consent ? "Η συναίνεση δεν καταχωρίστηκε. Δοκίμασε ξανά." : "Η ανάκληση δεν έγινε. Δοκίμασε ξανά.", error);
+    return toIntimacyState(data);
+  },
+
+  async getMyBoundaries() {
+    const me = await requireUserId();
+    const { data, error } = await sb().from("boundaries").select("map").eq("user_id", me).maybeSingle();
+    if (error) fail("Τα όριά σου δεν φορτώθηκαν.", error);
+    return ((data as { map: Boundaries } | null)?.map ?? {}) as Boundaries;
+  },
+
+  async saveMyBoundaries(boundaries) {
+    const me = await requireUserId();
+    const { error } = await sb()
+      .from("boundaries")
+      .upsert({ user_id: me, map: boundaries, updated_at: new Date().toISOString() });
+    if (error) fail("Τα όριά σου δεν αποθηκεύτηκαν. Δοκίμασε ξανά.", error);
+  },
+
+  async getPartnerBoundaries(otherUserId) {
+    await requireUserId();
+    const { data, error } = await sb().rpc("boundaries_of", { other: otherUserId });
+    if (error) fail("Τα όρια δεν φορτώθηκαν.", error);
+    return (data as Boundaries | null) ?? null;
+  },
+
+  async listIntimateMessages(conversationId) {
+    await requireUserId();
+    const { data, error } = await sb()
+      .from("intimate_messages")
+      .select("id, conversation_id, sender_id, kind, text, created_at")
+      .eq("conversation_id", conversationId)
+      .order("created_at");
+    if (error) fail("Τα μηνύματα δεν φορτώθηκαν.", error);
+    return ((data ?? []) as IntimateRow[]).map(toIntimate);
+  },
+
+  async sendIntimateMessage(conversationId, text, kind = "text") {
+    await requireUserId();
+    checkIntimateText(text);
+    const { data, error } = await sb()
+      .from("intimate_messages")
+      .insert({ conversation_id: conversationId, text: text.trim(), kind })
+      .select("id, conversation_id, sender_id, kind, text, created_at")
+      .single();
+    if (error || !data) fail("Το μήνυμα δεν στάλθηκε. Ίσως ανακλήθηκε η συναίνεση.", error);
+    return toIntimate(data as IntimateRow);
+  },
+
+  subscribeIntimateMessages(conversationId, onMessage) {
+    let active = true;
+    const channel = sb()
+      .channel(`intimate:${conversationId}:${uuid()}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "intimate_messages", filter: `conversation_id=eq.${conversationId}` },
+        (payload) => {
+          if (active) onMessage(toIntimate(payload.new as IntimateRow));
+        },
+      );
+    void (async () => {
+      await sb().realtime.setAuth();
+      if (active) channel.subscribe();
+    })();
+    return () => {
+      active = false;
+      void sb().removeChannel(channel);
+    };
+  },
+
+  // ── Βιντεοκλήση: χειραψία WebRTC σε private κανάλι (μόνο τα μέλη) ──
+  joinCall(conversationId, onSignal, onReady) {
+    let me: string | null = null;
+    let channel: RealtimeChannel | null = null;
+    let left = false;
+    const queue: object[] = [];
+    const push = (signal: object) =>
+      void channel?.send({ type: "broadcast", event: "rtc", payload: { ...signal, from: me } });
+    void (async () => {
+      me = await currentUserId();
+      if (!me || left) return;
+      await sb().realtime.setAuth();
+      if (left) return;
+      const ch = sb().channel(`call:${conversationId}`, { config: { private: true, broadcast: { self: false } } });
+      channel = ch;
+      ch.on("broadcast", { event: "rtc" }, ({ payload }) => {
+        const signal = payload as CallSignal;
+        if (signal.from !== me) onSignal(signal);
+      }).subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          queue.splice(0).forEach(push);
+          onReady?.();
+        }
+      });
+    })();
+    return {
+      send(signal) {
+        if (left) return;
+        if (channel?.state === "joined") push(signal);
+        else queue.push(signal);
+      },
+      leave() {
+        left = true;
+        if (channel) {
+          push({ kind: "bye" });
+          void sb().removeChannel(channel);
+          channel = null;
+        }
+      },
+    };
   },
 };
 

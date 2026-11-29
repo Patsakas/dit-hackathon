@@ -33,10 +33,27 @@ export const {
   sendLike,
   getLikeState,
   listLikesForMe,
+  listPhotos,
+  uploadProfilePhoto,
+  deleteProfilePhoto,
+  getPhotosAfterMatch,
+  setPhotosAfterMatch,
+  getIntimacyState,
+  setIntimacyConsent,
+  getMyBoundaries,
+  saveMyBoundaries,
+  getPartnerBoundaries,
+  listIntimateMessages,
+  sendIntimateMessage,
+  subscribeIntimateMessages,
+  joinCall,
 } = extras;
 
 export { AVATAR_MAX_BYTES, AVATAR_TYPES, type DataExtras } from "./extras";
 export { placeFitsNeeds, requiredFeatures, type PlaceFeature } from "./place-matching";
+export { MAX_PHOTOS, PHOTO_TYPES, type PhotoPosition, type ProfilePhoto } from "./photos";
+export type { Boundaries, IntimacyState, IntimateMessage, ZoneKind } from "./intimacy";
+export type { CallChannel, CallSignal } from "./call";
 export {
   INTENTS,
   MAX_ANSWERS,

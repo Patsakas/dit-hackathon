@@ -6,6 +6,9 @@
 
 import type { AccessiblePlace } from "@/lib/types";
 import type { DatingProfile, IncomingLike, Intent, LikeResult, LikeState, NewPromptAnswer, PromptAnswer } from "./dating";
+import type { CallChannel, CallSignal } from "./call";
+import type { Boundaries, IntimacyState, IntimateMessage } from "./intimacy";
+import type { PhotoPosition, ProfilePhoto } from "./photos";
 
 export interface DataExtras {
   /** Χώροι που ταιριάζουν ΚΑΙ σε εμένα ΚΑΙ σε κάποιον με τον οποίο έχω συνομιλία. Ποτέ οι ανάγκες του. */
@@ -44,6 +47,32 @@ export interface DataExtras {
   getLikeState(userId: string): Promise<LikeState>;
   /** «Σου έκαναν like»: όσα δεν έγιναν ακόμα match. */
   listLikesForMe(): Promise<IncomingLike[]>;
+
+  // ── Φωτογραφίες προφίλ (βλ. photos.ts) ──
+  /** Οι φωτογραφίες πολλών ατόμων μαζί (για τις κάρτες). Όσες δεν επιτρέπεται να δω απλώς λείπουν. */
+  listPhotos(userIds: string[]): Promise<Record<string, ProfilePhoto[]>>;
+  /** Ανεβάζει φωτογραφία στη θέση `position` (αντικαθιστά ό,τι υπήρχε εκεί), με περιγραφή που ενέκρινα. */
+  uploadProfilePhoto(image: Blob, position: PhotoPosition, alt: string): Promise<ProfilePhoto>;
+  deleteProfilePhoto(position: PhotoPosition): Promise<void>;
+  /** «Δείξε τις φωτογραφίες μου μόνο μετά το match». */
+  getPhotosAfterMatch(): Promise<boolean>;
+  setPhotosAfterMatch(value: boolean): Promise<void>;
+
+  // ── Έρωτας · 18+ (βλ. intimacy.ts) ──
+  getIntimacyState(otherUserId: string): Promise<IntimacyState>;
+  /** «Θέλω» (true) ή ανάκληση (false). Η ανάκληση σβήνει για πάντα τα μηνύματα του sex chat. */
+  setIntimacyConsent(otherUserId: string, consent: boolean): Promise<IntimacyState>;
+  getMyBoundaries(): Promise<Boundaries>;
+  saveMyBoundaries(boundaries: Boundaries): Promise<void>;
+  /** Τα όρια του άλλου, ΜΟΝΟ με ενεργή αμοιβαία συναίνεση (αλλιώς null). */
+  getPartnerBoundaries(otherUserId: string): Promise<Boundaries | null>;
+  listIntimateMessages(conversationId: string): Promise<IntimateMessage[]>;
+  sendIntimateMessage(conversationId: string, text: string, kind?: "text" | "voice"): Promise<IntimateMessage>;
+  subscribeIntimateMessages(conversationId: string, onMessage: (m: IntimateMessage) => void): () => void;
+
+  // ── Βιντεοκλήση (βλ. call.ts) ──
+  /** Κανάλι «χειραψίας» WebRTC για τη συνομιλία (μόνο τα μέλη). `onReady` όταν συνδεθεί. */
+  joinCall(conversationId: string, onSignal: (signal: CallSignal) => void, onReady?: () => void): CallChannel;
 }
 
 export const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;

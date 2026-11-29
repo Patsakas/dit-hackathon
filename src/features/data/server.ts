@@ -41,8 +41,13 @@ export async function getRequestUserId(request: Request): Promise<string | null>
   const token = request.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
   if (!token) return null;
 
-  const { data, error } = await sb().auth.getClaims(token);
-  const claims = data?.claims;
-  if (error || !claims?.sub || claims.role !== "authenticated") return null;
-  return claims.sub;
+  // Ένα χαλασμένο token κάνει το getClaims να ΠΕΤΑΕΙ (όχι μόνο `error`): πάντα null → 401, ποτέ 500.
+  try {
+    const { data, error } = await sb().auth.getClaims(token);
+    const claims = data?.claims;
+    if (error || !claims?.sub || claims.role !== "authenticated") return null;
+    return claims.sub;
+  } catch {
+    return null;
+  }
 }

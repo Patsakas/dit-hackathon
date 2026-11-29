@@ -13,6 +13,9 @@ import type { DataService } from "@/lib/contracts";
 import { DEMO_ACCESSIBILITY, DEMO_PLACES, DEMO_USERS } from "@/lib/demo-data";
 import { checkAnswer, checkComment, type Intent, type PromptAnswer } from "./dating";
 import { DEMO_DATING } from "./dating-demo";
+import type { CallSignal } from "./call";
+import { checkIntimateText, type Boundaries, type IntimacyState, type IntimateMessage } from "./intimacy";
+import { checkPhoto, type ProfilePhoto } from "./photos";
 import { checkAvatar, checkPlaceReport, type DataExtras } from "./extras";
 import { placeFitsNeeds } from "./place-matching";
 import type {
@@ -41,6 +44,13 @@ interface Store {
   answers?: Record<string, PromptAnswer[]>;
   intents?: Record<string, Intent[]>;
   likes?: { from: string; to: string; answerId?: string; comment?: string; at: string }[];
+  /** Φωτογραφίες (data URLs) ανά χρήστη, και ποιοι τις δείχνουν μόνο μετά το match. */
+  photos?: Record<string, ProfilePhoto[]>;
+  photosAfterMatch?: string[];
+  /** Έρωτας · 18+ (ίδιοι κανόνες με τη βάση). */
+  boundaries?: Record<string, Boundaries>;
+  intimacyConsents?: { from: string; to: string }[];
+  intimateMessages?: IntimateMessage[];
 }
 
 type BusEvent =
@@ -491,6 +501,151 @@ export const mockExtras: DataExtras = {
     };
   },
 
+  async listPhotos(userIds) {
+    const me = requireUserId();
+    const store = load();
+    const out: Record<string, ProfilePhoto[]> = {};
+    for (const id of userIds) {
+      const hidden = id !== me && (store.photosAfterMatch ?? []).includes(id) &&
+        !store.conversations.some((c) => c.id === conversationIdFor(me, id));
+      if (!hidden && store.photos?.[id]?.length) out[id] = store.photos[id];
+    }
+    return out;
+  },
+
+  async uploadProfilePhoto(image, position, alt) {
+    const me = requireUserId();
+    checkPhoto(image, alt);
+    const url = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error ?? new Error("Η φωτογραφία δεν διαβάστηκε."));
+      reader.readAsDataURL(image);
+    });
+    const store = load();
+    const photo: ProfilePhoto = { id: uuid(), userId: me, position, url, alt: alt.trim(), aiGenerated: false };
+    const list = (store.photos?.[me] ?? []).filter((p) => p.position !== position);
+    store.photos = { ...store.photos, [me]: [...list, photo].sort((a, b) => a.position - b.position) };
+    save(store);
+    return photo;
+  },
+
+  async deleteProfilePhoto(position) {
+    const me = requireUserId();
+    const store = load();
+    store.photos = { ...store.photos, [me]: (store.photos?.[me] ?? []).filter((p) => p.position !== position) };
+    save(store);
+  },
+
+  async getPhotosAfterMatch() {
+    return (load().photosAfterMatch ?? []).includes(requireUserId());
+  },
+
+  async setPhotosAfterMatch(value) {
+    const me = requireUserId();
+    const store = load();
+    const set = new Set(store.photosAfterMatch ?? []);
+    if (value) set.add(me);
+    else set.delete(me);
+    store.photosAfterMatch = [...set];
+    save(store);
+  },
+
+  async getIntimacyState(otherUserId) {
+    return intimacyState(load(), requireUserId(), otherUserId);
+  },
+
+  async setIntimacyConsent(otherUserId, consent) {
+    const me = requireUserId();
+    const store = load();
+    const st = intimacyState(store, me, otherUserId);
+    if (consent && !st.eligible) throw new Error("Μόνο μετά από match, και μόνο για ενήλικες.");
+    const rest = (store.intimacyConsents ?? []).filter((c) => !(c.from === me && c.to === otherUserId));
+    store.intimacyConsents = consent ? [...rest, { from: me, to: otherUserId }] : rest;
+    if (!consent) {
+      const id = conversationIdFor(me, otherUserId);
+      store.intimateMessages = (store.intimateMessages ?? []).filter((m) => m.conversationId !== id);
+    }
+    save(store);
+    return intimacyState(store, me, otherUserId);
+  },
+
+  async getMyBoundaries() {
+    return load().boundaries?.[requireUserId()] ?? {};
+  },
+
+  async saveMyBoundaries(boundaries) {
+    const me = requireUserId();
+    const store = load();
+    store.boundaries = { ...store.boundaries, [me]: boundaries };
+    save(store);
+  },
+
+  async getPartnerBoundaries(otherUserId) {
+    const me = requireUserId();
+    const store = load();
+    return intimacyState(store, me, otherUserId).active ? (store.boundaries?.[otherUserId] ?? {}) : null;
+  },
+
+  async listIntimateMessages(conversationId) {
+    const me = requireUserId();
+    const store = load();
+    const conv = store.conversations.find((c) => c.id === conversationId);
+    const other = conv?.memberIds.find((id) => id !== me);
+    if (!other || !intimacyState(store, me, other).active) return [];
+    return (store.intimateMessages ?? []).filter((m) => m.conversationId === conversationId);
+  },
+
+  async sendIntimateMessage(conversationId, text, kind = "text") {
+    const me = requireUserId();
+    checkIntimateText(text);
+    const store = load();
+    const conv = store.conversations.find((c) => c.id === conversationId);
+    const other = conv?.memberIds.find((id) => id !== me);
+    if (!other || !intimacyState(store, me, other).active) throw new Error("Το μήνυμα δεν στάλθηκε. Ίσως ανακλήθηκε η συναίνεση.");
+    const message: IntimateMessage = { id: uuid(), conversationId, senderId: me, kind, text: text.trim(), createdAt: new Date().toISOString() };
+    store.intimateMessages = [...(store.intimateMessages ?? []), message];
+    save(store);
+    intimateListeners.forEach((l) => l(message));
+    getChannel()?.postMessage({ kind: "intimate", message });
+    return message;
+  },
+
+  subscribeIntimateMessages(conversationId, onMessage) {
+    const listener = (m: IntimateMessage) => {
+      if (m.conversationId === conversationId) onMessage(m);
+    };
+    const handler = (e: MessageEvent<{ kind?: string; message?: IntimateMessage }>) => {
+      if (e.data?.kind === "intimate" && e.data.message) listener(e.data.message);
+    };
+    intimateListeners.add(listener);
+    getChannel()?.addEventListener("message", handler);
+    return () => {
+      intimateListeners.delete(listener);
+      getChannel()?.removeEventListener("message", handler);
+    };
+  },
+
+  joinCall(conversationId, onSignal, onReady) {
+    const me = currentUserId() ?? "anonymous";
+    const bus = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("unify-mock-call") : null;
+    const handler = (e: MessageEvent<{ conversationId: string; signal: CallSignal }>) => {
+      if (e.data?.conversationId === conversationId && e.data.signal.from !== me) onSignal(e.data.signal);
+    };
+    bus?.addEventListener("message", handler);
+    queueMicrotask(() => onReady?.());
+    return {
+      send(signal) {
+        bus?.postMessage({ conversationId, signal: { ...signal, from: me } });
+      },
+      leave() {
+        bus?.postMessage({ conversationId, signal: { kind: "bye", from: me } });
+        bus?.removeEventListener("message", handler);
+        bus?.close();
+      },
+    };
+  },
+
   async listLikesForMe() {
     const me = requireUserId();
     const store = load();
@@ -514,6 +669,19 @@ export const mockExtras: DataExtras = {
       });
   },
 };
+
+const intimateListeners = new Set<(m: IntimateMessage) => void>();
+
+/** Ίδιοι όροι με τη βάση: match, 18+, χωρίς αποκλεισμό, συναίνεση και των δύο. */
+function intimacyState(store: Store, me: string, other: string): IntimacyState {
+  const matched = store.conversations.some((c) => c.id === conversationIdFor(me, other));
+  const adults = (store.profiles[me]?.age ?? 0) >= 18 && (store.profiles[other]?.age ?? 0) >= 18;
+  const blocked = (store.blocked[me] ?? []).includes(other) || (store.blocked[other] ?? []).includes(me);
+  const consents = store.intimacyConsents ?? [];
+  const mine = consents.some((c) => c.from === me && c.to === other);
+  const theirs = consents.some((c) => c.from === other && c.to === me);
+  return { iConsented: mine, eligible: matched && adults, active: matched && adults && !blocked && mine && theirs };
+}
 
 /** Για development: επαναφορά των demo δεδομένων. */
 export function resetMockStore() {
