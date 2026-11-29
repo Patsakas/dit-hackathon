@@ -1,6 +1,8 @@
 # UNIFY · live demo (55″)
 
-**Βίντεο:** [`unify-live-demo.mp4`](unify-live-demo.mp4) (1920×1080, 30 fps, 8 MB). Στο GitHub: «View raw» ή Download.
+**Τελικό βίντεο ΕΚΡΑΘΟΝ 2026:** [`UNIFY_demo_ekrathon2026.mp4`](UNIFY_demo_ekrathon2026.mp4) (75″, 1920×1080, 30 fps, 10 MB, 29/11/2026).
+
+**Αρχικό live demo:** [`unify-live-demo.mp4`](unify-live-demo.mp4) (1920×1080, 30 fps, 8 MB). Στο GitHub: «View raw» ή Download.
 
 Η Μαρία (γράφει και διαβάζει) και ο Δημήτρης (ακούει και απαντά φωνητικά) κανονίζουν καφέ σε ζωντανή συζήτηση:
 η Μαρία γράφει → η εφαρμογή το διαβάζει στον Δημήτρη → εκείνος μιλάει → η Μαρία το βλέπει ζωντανά ως υπότιτλο →
