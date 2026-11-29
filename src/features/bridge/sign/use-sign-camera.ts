@@ -35,10 +35,13 @@ function drawHands(canvas: HTMLCanvasElement, video: HTMLVideoElement, frame: Ha
 export function useSignCamera({
   active,
   onSegment,
+  onFrame,
   source = "camera",
 }: {
   active: boolean;
   onSegment(sequence: number[]): void;
+  /** Κάθε frame (για εγγραφή με χρόνο, π.χ. «Πρόσθεσε στο λεξιλόγιο» 8 δευτερολέπτων). */
+  onFrame?(frame: HandFrame | null, now: number): void;
   /** "screen": εικόνα από άλλη καρτέλα/οθόνη (π.χ. βίντεο λεξικού ΕΝΓ), αντί για την κάμερα. */
   source?: "camera" | "screen";
 }) {
@@ -48,8 +51,10 @@ export function useSignCamera({
   const [error, setError] = useState<string | null>(null);
   const [handsVisible, setHandsVisible] = useState(false);
   const onSegmentRef = useRef(onSegment);
+  const onFrameRef = useRef(onFrame);
   useEffect(() => {
     onSegmentRef.current = onSegment;
+    onFrameRef.current = onFrame;
   });
 
   useEffect(() => {
@@ -112,6 +117,7 @@ export function useSignCamera({
             lastHands = Boolean(frame);
             setHandsVisible(lastHands);
           }
+          onFrameRef.current?.(frame, now);
           const sequence = segmenter.push(frame, now);
           if (sequence) onSegmentRef.current(sequence);
         }

@@ -3,9 +3,10 @@
  * Δείγματα = αριθμοί (σημεία χεριών), όχι εικόνες ή βίντεο. Τίποτα στο backend (contract §3.7, Ι12).
  */
 
-import type { SignEntry } from "./engine";
+import { FEATURE_VERSION, type SignEntry } from "./engine";
 
-const KEY = "unify-sign-vocab-v1";
+/** Ανά έκδοση χαρακτηριστικών: τα δείγματα παλιάς έκδοσης δεν συγκρίνονται με τα νέα (engine.ts). */
+const KEY = `unify-sign-vocab-v1-f${FEATURE_VERSION}`;
 
 /** 3 δεκαδικά αρκούν, και το λεξιλόγιο χωράει άνετα στο localStorage. */
 const round = (sample: number[]) => sample.map((v) => Math.round(v * 1000) / 1000);
