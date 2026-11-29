@@ -57,7 +57,7 @@ export function LikeForm({
       <TextArea
         ref={field}
         label="Σχόλιο (προαιρετικό)"
-        hint={`Αν κάνετε match, θα είναι το πρώτο σας μήνυμα. Η Γέφυρα θα το φέρει ${toPerson(person)} με τον τρόπο που καταλαβαίνει.`}
+        hint={`Αν κάνετε match, θα είναι το πρώτο σας μήνυμα. Το UNIFY θα το φέρει ${toPerson(person)} με τον τρόπο που καταλαβαίνει.`}
         value={comment}
         maxLength={500}
         rows={3}

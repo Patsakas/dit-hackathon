@@ -415,7 +415,7 @@ export function PersonProfile({ params }: { params: Promise<{ userId: string }> 
         </div>
       </section>
 
-      {/* Η Γέφυρα: πώς φτάνει το μήνυμα από τον έναν στον άλλον */}
+      {/* Μέσω του UNIFY: πώς φτάνει το μήνυμα από τον έναν στον άλλον */}
       <section aria-labelledby="bridge-title" className="flex flex-col gap-3">
         <SectionTitle id="bridge-title">Πώς θα μιλήσετε</SectionTitle>
         <p className="px-1 text-subheadline text-ink-2">
@@ -431,7 +431,7 @@ export function PersonProfile({ params }: { params: Promise<{ userId: string }> 
                   ? "μιλάς, και ακούς τη μεταγραφή πριν τη στείλεις."
                   : "γράφεις, ή διαλέγεις μια «Πρόταση AI».",
             },
-            { label: "Γέφυρα", text: "το μετατρέπει στη συσκευή του άλλου, με τις δικές του ρυθμίσεις." },
+            { label: "UNIFY", text: "το μετατρέπει στη συσκευή του άλλου, με τις δικές του ρυθμίσεις." },
             { label: person.displayName, text: "το λαμβάνει με τον τρόπο που έχει διαλέξει: γραπτά, ως φωνή ή και τα δύο." },
           ]}
         />
@@ -439,7 +439,7 @@ export function PersonProfile({ params }: { params: Promise<{ userId: string }> 
           title={`Από ${thePerson(person)} σε εσένα`}
           steps={[
             { label: person.displayName, text: `στέλνει όπως επικοινωνεί: ${person.communicationSummary}.` },
-            { label: "Γέφυρα", text: "το μετατρέπει στη δική σου συσκευή." },
+            { label: "UNIFY", text: "το μετατρέπει στη δική σου συσκευή." },
             {
               label: "Εσύ",
               text: prefs ? (

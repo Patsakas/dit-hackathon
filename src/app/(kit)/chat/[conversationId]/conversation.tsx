@@ -332,8 +332,8 @@ export function Conversation({ params }: { params: Promise<{ conversationId: str
         </section>
       ) : null}
 
-      {/* «Η Γέφυρα μεταφράζει» (TranslateStrip του kit): στατικό κείμενο, λέει τι κάνει η εφαρμογή. */}
-      {other ? <TranslateStrip text={`Η Γέφυρα προσαρμόζει όσα λες, για ${themPronoun(other)}`} /> : null}
+      {/* «Το UNIFY προσαρμόζει» (TranslateStrip του kit): στατικό κείμενο, λέει τι κάνει η εφαρμογή. */}
+      {other ? <TranslateStrip text={`Το UNIFY προσαρμόζει όσα γράφεις ή λες, για ${themPronoun(other)}`} /> : null}
 
       <Composer
         other={other}
