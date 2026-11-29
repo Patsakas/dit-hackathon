@@ -275,11 +275,11 @@ export function Conversation({ params }: { params: Promise<{ conversationId: str
         <div ref={endRef} />
       </section>
 
-      {/* «Η Γέφυρα μεταφράζει»: στατικό κείμενο (όχι live region), λέει τι κάνει η εφαρμογή. */}
+      {/* «Το UNIFY προσαρμόζει»: στατικό κείμενο (όχι live region), λέει τι κάνει η εφαρμογή. */}
       {other ? (
         <p className="flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-2 text-center text-subheadline font-bold text-on-primary">
           <SparkleIcon className="size-5" />
-          Η Γέφυρα προσαρμόζει όσα γράφεις ή λες, για {themPronoun(other)}
+          Το UNIFY προσαρμόζει όσα γράφεις ή λες, για {themPronoun(other)}
         </p>
       ) : null}
 

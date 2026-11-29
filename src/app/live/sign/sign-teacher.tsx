@@ -94,9 +94,9 @@ function Teacher() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 sm:p-8">
       <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-extrabold">Δίδαξε νοήματα στη Γέφυρα</h1>
+        <h1 className="text-3xl font-extrabold">Δίδαξε νοήματα στο UNIFY</h1>
         <p className="text-lg">
-          Η Γέφυρα αναγνωρίζει μόνο τα νοήματα που της δείχνεις εδώ, όχι όλη την Ελληνική Νοηματική Γλώσσα. Ιδανικά τα
+          Το UNIFY αναγνωρίζει μόνο τα νοήματα που του δείχνεις εδώ, όχι όλη την Ελληνική Νοηματική Γλώσσα. Ιδανικά τα
           δείχνει ένας Κωφός χρήστης της ΕΝΓ. Τα δείγματα είναι σημεία των χεριών, όχι βίντεο, και μένουν σε αυτή τη
           συσκευή.
         </p>

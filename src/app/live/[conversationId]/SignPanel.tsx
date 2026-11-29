@@ -113,7 +113,7 @@ export function SignPanel({
       {!on ? (
         <div className="flex flex-col gap-2">
           <p className="text-lg">
-            Κάνε νοήματα στην κάμερα: η Γέφυρα τα κάνει πρόταση, την ελέγχεις, και ο άλλος την ακούει ή τη διαβάζει.
+            Κάνε νοήματα στην κάμερα: το UNIFY τα κάνει πρόταση, την ελέγχεις, και ο άλλος την ακούει ή τη διαβάζει.
           </p>
           <button type="button" className={`${button.primary(large)} self-start`} onClick={open}>
             Άνοιξε την κάμερα για νοηματική
@@ -122,7 +122,7 @@ export function SignPanel({
       ) : vocabulary.length === 0 ? (
         <div className="flex flex-col gap-2">
           <p className="text-lg">
-            Δεν έχεις διδάξει νοήματα ακόμα. Η Γέφυρα αναγνωρίζει μόνο όσα της δείξεις εσύ.
+            Δεν έχεις διδάξει νοήματα ακόμα. Το UNIFY αναγνωρίζει μόνο όσα του δείξεις εσύ.
           </p>
           <div className="flex flex-wrap gap-3">
             <Link href="/live/sign" target="_blank" className={button.primary(large)}>
@@ -186,7 +186,7 @@ export function SignPanel({
                 className={button.primary(large)}
                 onClick={makeSentence}
               >
-                {making ? "Η Γέφυρα γράφει…" : "Φτιάξε πρόταση"}
+                {making ? "Το UNIFY γράφει…" : "Φτιάξε πρόταση"}
               </button>
               {gloss.length > 0 ? (
                 <button type="button" className={button.secondary(large)} onClick={undoLast}>
