@@ -13,21 +13,22 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { fromPerson, themPronoun } from "@/components/greek";
+import { fromPerson, themPronoun, withPerson } from "@/components/greek";
 import { useAnnounce } from "@/components/ui/announcer";
-import { Button, ButtonLink } from "@/components/ui/button";
-import { BackIcon, LiveIcon, PlaceIcon, PlayIcon, SparkleIcon, StopIcon } from "@/components/ui/icons";
-import { Avatar } from "@/components/ui/avatar";
-import { ErrorNote, InfoNote } from "@/components/ui/notice";
-import { PageTitle } from "@/components/ui/page-title";
 import { useSpeechQueue, type SpeechItem } from "@/components/use-speech-queue";
 import { NO_NEEDS, useAccessibility, useVisualAlert } from "@/features/accessibility/provider";
 import { bridge, checkMessage, planDelivery } from "@/features/bridge";
-import { data } from "@/features/data";
+import { data, listPhotos } from "@/features/data";
 import type { AccessibilityProfile, DeliveryPlan, Message, PublicProfile } from "@/lib/types";
 import { Composer } from "./composer";
 import { MessageItem } from "./message-item";
 import { SafetyActions } from "@/components/safety-actions";
+import { Avatar as KitAvatar } from "@/gefyra/components/Avatar";
+import { Button as KitButton } from "@/gefyra/components/Button";
+import { Icon } from "@/gefyra/components/Icon";
+import { Screen } from "@/gefyra/components/Screen";
+import { TranslateStrip } from "@/gefyra/components/chat/TranslateStrip";
+import { SignPanel } from "@/app/(app)/live/[conversationId]/SignPanel";
 
 function speechItem(message: Message, plan: DeliveryPlan): SpeechItem {
   return {
@@ -52,6 +53,8 @@ export function Conversation({ params }: { params: Promise<{ conversationId: str
   const [replies, setReplies] = useState<{ forId: string; texts: string[] } | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const meId = user?.id ?? "";
+  const [signOpen, setSignOpen] = useState(false);
+  const [otherPhoto, setOtherPhoto] = useState<string | undefined>(undefined);
   // `?draft=` (π.χ. «Πρότεινέ το» από τους Χώρους): μπαίνει στο πεδίο, ΔΕΝ στέλνεται.
   // (Το Conversation είναι ήδη μέσα σε <Suspense>, όπως θέλει το useSearchParams.)
   const [initialDraft] = useState<string | null>(() => searchParams.get("draft")?.slice(0, 500) ?? null);
@@ -175,85 +178,122 @@ export function Conversation({ params }: { params: Promise<{ conversationId: str
     [conversationId, announce],
   );
 
+  // Η φωτογραφία του άλλου στην κεφαλίδα (αν επιτρέπεται να τη δω).
+  const otherId = other?.id;
+  useEffect(() => {
+    if (!otherId) return;
+    let alive = true;
+    listPhotos([otherId])
+      .then((photos) => {
+        if (alive) setOtherPhoto(photos[otherId]?.[0]?.url);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [otherId]);
+
   if (state === "loading")
     return (
-      <p role="status" className="p-6 text-body text-ink-2">
-        Φόρτωση συνομιλίας…
-      </p>
+      <Screen label="Συνομιλία">
+        <p role="status" className="gf-empty">
+          Φόρτωση συνομιλίας…
+        </p>
+      </Screen>
     );
   if (state === "not-found" || state === "error") {
     return (
-      <div className="mx-auto w-full max-w-2xl px-4 py-8">
-        <ErrorNote
-          title={state === "not-found" ? "Δεν βρέθηκε αυτή η συνομιλία." : "Η συνομιλία δεν φορτώθηκε."}
-          action={<Link href="/chat">Πίσω στα Μηνύματα</Link>}
-        >
-          {state === "not-found" ? "Μπορεί να έχει διαγραφεί, ή να μην είσαι μέλος της." : "Έλεγξε τη σύνδεσή σου."}
-        </ErrorNote>
-      </div>
+      <Screen label="Συνομιλία">
+        <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: 20 }}>
+          <p className="gf-note gf-note--strong" role="alert">
+            {state === "not-found"
+              ? "Δεν βρέθηκε αυτή η συνομιλία. Μπορεί να έχει διαγραφεί, ή να μην είσαι μέλος της."
+              : "Η συνομιλία δεν φορτώθηκε. Έλεγξε τη σύνδεσή σου."}
+          </p>
+          <Link href="/chat" className="gf-btn gf-btn--outline gf-btn--md" style={{ textDecoration: "none" }}>
+            Πίσω στα Μηνύματα
+          </Link>
+        </div>
+      </Screen>
     );
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 py-4 sm:py-6">
-      {/* Κεφαλίδα συνομιλίας («Γέφυρα»): Πίσω · avatar · όνομα · πώς επικοινωνεί. */}
-      <header className="flex items-center gap-3">
+    <Screen label={`Συνομιλία με ${other?.displayName ?? ""}`}>
+      {/* Κεφαλίδα του UI kit (ChatHeader): Πίσω · avatar · όνομα · πώς επικοινωνεί · βιντεοκλήση. */}
+      <header className="gf-chat-header">
         <Link
           href="/chat"
-          className="target grid shrink-0 place-items-center rounded-full text-accent no-underline hover:bg-tint"
+          className="gf-icon-btn gf-icon-btn--ghost"
+          style={{ "--size": "44px" } as React.CSSProperties}
+          aria-label="Πίσω στα Μηνύματα"
         >
-          <BackIcon className="size-7" />
-          <span className="sr-only">Πίσω στα Μηνύματα</span>
+          <Icon name="back" size={26} />
         </Link>
-        {other ? <Avatar name={other.displayName} tone="primary" className="size-13 text-title2" /> : null}
-        <div className="flex min-w-0 flex-col">
-          <PageTitle className="text-title2! leading-tight">
-            <span className="sr-only">Συνομιλία με </span>
+        <KitAvatar initial={other?.displayName.charAt(0)} src={otherPhoto} size={48} />
+        <div className="gf-chat-header__text">
+          <h1 className="gf-chat-header__name">
+            <span className="gf-sr-only">Συνομιλία με </span>
             {other?.displayName ?? "Συνομιλία"}
-          </PageTitle>
+          </h1>
           {other ? (
-            <p className="text-subheadline font-medium text-ink-2">
-              <span className="sr-only">Πώς επικοινωνεί: </span>
+            <p className="gf-chat-header__sub">
+              <span className="gf-sr-only">Πώς επικοινωνεί: </span>
               {other.communicationSummary}
             </p>
           ) : null}
         </div>
+        <Link
+          href={`/call/${conversationId}`}
+          className="gf-icon-btn gf-icon-btn--violet"
+          style={{ "--size": "48px", marginLeft: "auto" } as React.CSSProperties}
+          aria-label={other ? `Βιντεοκλήση ${withPerson(other)}` : "Βιντεοκλήση"}
+        >
+          <Icon name="video" size={22} />
+        </Link>
       </header>
-      <div className="flex flex-wrap gap-2">
-        <ButtonLink href={`/live/${conversationId}`} variant="accent" className="rounded-full">
-          <LiveIcon className="size-5" />
-          Ζωντανή συζήτηση
-        </ButtonLink>
+
+      <div className="gf-chips" style={{ paddingTop: 12, flexWrap: "wrap" }}>
         {other ? (
-          <ButtonLink href={`/places?with=${encodeURIComponent(other.id)}`} variant="accent" className="rounded-full">
-            <PlaceIcon className="size-5" />
+          <Link
+            href={`/places?with=${encodeURIComponent(other.id)}`}
+            className="gf-chip"
+            style={{ display: "inline-flex", alignItems: "center", gap: 6, textDecoration: "none" }}
+          >
+            <Icon name="bulb" size={18} />
             Μέρος για τους δυο σας
-          </ButtonLink>
+          </Link>
+        ) : null}
+        {other && user && other.age >= 18 && user.age >= 18 ? (
+          <Link
+            href={`/romance/${conversationId}`}
+            className="gf-chip"
+            style={{ display: "inline-flex", alignItems: "center", gap: 6, textDecoration: "none" }}
+          >
+            <Icon name="heart" size={18} />
+            Έρωτας · 18+
+          </Link>
         ) : null}
         {other ? <SafetyActions other={other} /> : null}
       </div>
 
       {speech.speakingId ? (
-        <div className="card flex items-center justify-between gap-3 rounded-full py-1.5 pr-1.5 pl-5">
-          <p className="flex items-center gap-2 text-subheadline font-semibold">
-            <PlayIcon className="size-4 text-accent" />
-            Εκφώνηση μηνύματος…
-          </p>
-          <Button variant="secondary" onClick={speech.stop} className="rounded-full py-1.5 text-subheadline">
-            <StopIcon className="size-4" />
+        <p className="gf-note gf-note--strong" style={{ margin: "12px 16px 0", justifyContent: "space-between" }}>
+          <span>Εκφώνηση μηνύματος…</span>
+          <KitButton variant="outline" size="md" icon="stop" onClick={speech.stop}>
             Σταμάτα
-          </Button>
-        </div>
+          </KitButton>
+        </p>
       ) : null}
 
-      <section aria-labelledby="messages-title" className="flex flex-1 flex-col gap-3">
-        <h2 id="messages-title" className="sr-only">
+      <section aria-labelledby="messages-title" style={{ display: "flex", flex: 1, flexDirection: "column" }}>
+        <h2 id="messages-title" className="gf-sr-only">
           Μηνύματα
         </h2>
         {messages.length === 0 ? (
-          <InfoNote title="Δεν υπάρχουν μηνύματα ακόμα.">Γράψε ή μίλα για να ξεκινήσεις τη συζήτηση.</InfoNote>
+          <p className="gf-empty">Δεν υπάρχουν μηνύματα ακόμα. Γράψε, μίλα ή κάνε νοήματα για να ξεκινήσεις.</p>
         ) : (
-          <ol className="flex flex-col gap-2">
+          <ol className="gf-messages">
             {messages.map((message) => {
               const isOwn = message.senderId === meId;
               const plan = planDelivery(message, myProfile, isOwn ? user : other, isOwn);
@@ -275,13 +315,25 @@ export function Conversation({ params }: { params: Promise<{ conversationId: str
         <div ref={endRef} />
       </section>
 
-      {/* «Η Γέφυρα μεταφράζει»: στατικό κείμενο (όχι live region), λέει τι κάνει η εφαρμογή. */}
-      {other ? (
-        <p className="flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-2 text-center text-subheadline font-bold text-on-primary">
-          <SparkleIcon className="size-5" />
-          Η Γέφυρα προσαρμόζει όσα γράφεις ή λες, για {themPronoun(other)}
-        </p>
+      {signOpen ? (
+        <section
+          aria-label="Νοηματική"
+          style={{ background: "var(--gf-white)", borderTop: "1px solid var(--gf-border)", padding: 16 }}
+        >
+          <SignPanel
+            large={false}
+            previous={messages.filter((m) => m.senderId !== meId).at(-1)?.text}
+            onPartial={() => {}}
+            onSend={async (text) => {
+              const failure = await send(text, "text");
+              if (!failure) setSignOpen(false);
+            }}
+          />
+        </section>
       ) : null}
+
+      {/* «Η Γέφυρα μεταφράζει» (TranslateStrip του kit): στατικό κείμενο, λέει τι κάνει η εφαρμογή. */}
+      {other ? <TranslateStrip text={`Η Γέφυρα προσαρμόζει όσα λες, για ${themPronoun(other)}`} /> : null}
 
       <Composer
         other={other}
@@ -289,7 +341,9 @@ export function Conversation({ params }: { params: Promise<{ conversationId: str
         suggestions={suggestions}
         initialDraft={initialDraft}
         onSend={send}
+        signOpen={signOpen}
+        onSign={() => setSignOpen((open) => !open)}
       />
-    </div>
+    </Screen>
   );
 }

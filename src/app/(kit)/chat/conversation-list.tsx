@@ -11,6 +11,7 @@ import { ChevronIcon, MicIcon } from "@/components/ui/icons";
 import { ErrorNote, InfoNote } from "@/components/ui/notice";
 import { PageTitle } from "@/components/ui/page-title";
 import { useAccessibility } from "@/features/accessibility/provider";
+import { checkMessage } from "@/features/bridge";
 import { data } from "@/features/data";
 import type { Conversation, PublicProfile } from "@/lib/types";
 
@@ -98,7 +99,8 @@ export function ConversationList() {
                         {last.kind === "voice" ? <MicIcon className="size-4" /> : null}
                         <span className="line-clamp-2">
                           {fromMe ? "Εσύ: " : ""}
-                          {last.text}
+                          {/* Ό,τι κρύβει ο Φύλακας μέσα στη συνομιλία δεν φαίνεται ούτε στην προεπισκόπηση. */}
+                          {!fromMe && checkMessage(last.text) ? "Ο Φύλακας κράτησε ένα μήνυμα για έλεγχο" : last.text}
                         </span>
                       </span>
                     ) : (

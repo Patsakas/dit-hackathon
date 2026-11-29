@@ -11,18 +11,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { formatTime } from "@/components/greek";
-import { Button } from "@/components/ui/button";
-import {
-  FlagIcon,
-  LinesIcon,
-  LockIcon,
-  MicIcon,
-  PlayIcon,
-  ShieldAlertIcon,
-  ShieldCheckIcon,
-  SparkleIcon,
-  StopIcon,
-} from "@/components/ui/icons";
+import { MicIcon } from "@/components/ui/icons";
+import { Button as KitButton } from "@/gefyra/components/Button";
+import { GuardAlert } from "@/gefyra/components/guard/GuardAlert";
+import { Icon } from "@/gefyra/components/Icon";
 import { bridge, checkMessage } from "@/features/bridge";
 import { data } from "@/features/data";
 import type { DeliveryPlan, Message, PublicProfile } from "@/lib/types";
@@ -112,126 +104,100 @@ export function MessageItem({ message, isOwn, sender, plan, speaking, onPlay, on
   const tag = modeTag(message, plan);
 
   return (
-    <li
-      className={`flex flex-col gap-1 ${guarded ? "w-full max-w-[34rem]" : "max-w-[min(34rem,85%)]"} ${isOwn ? "items-end self-end" : "items-start self-start"}`}
-    >
-      <p className="px-3 text-caption font-semibold text-ink-2">{isOwn ? "Εσύ" : (sender?.displayName ?? "Χρήστης")}</p>
+    <li className={`gf-msg gf-msg--${isOwn ? "out" : "in"}`} style={guarded ? { maxWidth: "100%", alignSelf: "stretch" } : undefined}>
+      <span className="gf-sr-only">{isOwn ? "Εσύ" : (sender?.displayName ?? "Χρήστης")}:</span>
       {guarded && guard ? (
-        <div className="flex w-full flex-col gap-3">
+        <div className="gf-guard" style={{ width: "100%" }}>
           {/* Το μήνυμα θολωμένο οπτικά, και κρυμμένο από τον screen reader μέχρι το «Αγνόησε». */}
-          <p
-            aria-hidden="true"
-            className="select-none rounded-3xl rounded-bl-md bg-surface-2 px-4 py-3 text-body blur-[6px]"
-          >
-            {message.text.slice(0, 60)}
-          </p>
-          <section
-            aria-labelledby={`guard-${message.id}`}
-            className="card flex flex-col gap-3 rounded-3xl p-4 shadow-[var(--shadow-card)]"
-          >
-            <h3 id={`guard-${message.id}`} className="flex items-center gap-2 text-title3 font-extrabold">
-              <span className="grid size-11 place-items-center rounded-full bg-tint text-accent">
-                {guardState === "reported" ? (
-                  <ShieldCheckIcon className="size-6" />
-                ) : (
-                  <ShieldAlertIcon className="size-6" />
-                )}
-              </span>
-              {guardState === "reported" ? "Έγινε αναφορά" : "Φύλακας"}
-            </h3>
-            {guardState === "reported" ? (
-              <p role="status" className="text-body">
-                Ευχαριστούμε. Η ομάδα θα το ελέγξει. Αν θέλεις να μη σου ξαναγράψει, πάτα «Ασφάλεια» πάνω πάνω και
-                «Αποκλεισμός».
-              </p>
-            ) : (
-              <>
-                <p className="text-body font-semibold">{guard.warning}</p>
-                {guardError ? (
-                  <p role="alert" className="font-semibold text-danger">
-                    {guardError}
-                  </p>
-                ) : null}
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="cta" onClick={report} busy={guardState === "reporting"} className="min-w-36 flex-1">
-                    <FlagIcon className="size-5" />
-                    {guardState === "reporting" ? "Αναφορά…" : "Αναφορά"}
-                  </Button>
-                  <Button variant="secondary" onClick={() => setGuardState("ignored")} className="min-w-36 flex-1">
-                    Αγνόησε<span className="sr-only"> και δείξε το μήνυμα</span>
-                  </Button>
-                </div>
-              </>
-            )}
-            <p className="flex items-center gap-1.5 text-footnote text-ink-2">
-              <LockIcon className="size-4" />
-              Μόνο εσύ βλέπεις αυτή την ειδοποίηση.
+          <div className="gf-msg gf-guard__msg">
+            <div className="gf-bubble gf-bubble--blurred" aria-hidden="true">
+              <p className="gf-bubble__text">{message.text.slice(0, 60)}</p>
+            </div>
+          </div>
+          {guardState === "reported" ? (
+            <p className="gf-note gf-note--strong" role="status">
+              <Icon name="shieldCheck" size={18} />
+              <span>Η αναφορά στάλθηκε. Ευχαριστούμε. Για να μη σου ξαναγράψει: «Ασφάλεια» → «Αποκλεισμός».</span>
             </p>
-          </section>
+          ) : (
+            <>
+              <GuardAlert
+                className="gf-guard__alert"
+                message={guardError ?? guard.warning}
+                onReport={() => void report()}
+                onIgnore={() => setGuardState("ignored")}
+              />
+              <p className="gf-note">
+                <Icon name="lock" size={16} />
+                <span>Μόνο εσύ βλέπεις αυτή την ειδοποίηση.</span>
+              </p>
+            </>
+          )}
         </div>
       ) : (
-        <div
-          className={`flex flex-col gap-1.5 rounded-3xl px-4 py-3 ${
-            isOwn ? "rounded-br-md bg-primary text-on-primary" : "rounded-bl-md bg-surface-2 text-ink"
-          }`}
-        >
+        <div className="gf-bubble">
           {guard ? (
-            <p className="flex items-center gap-1 text-caption font-bold text-ink-2">
-              <ShieldAlertIcon className="size-3.5" />Ο Φύλακας είχε προειδοποιήσει για αυτό το μήνυμα
+            <p className="gf-bubble__via">
+              <Icon name="shieldAlert" size={16} />
+              <span>Ο Φύλακας είχε προειδοποιήσει για αυτό το μήνυμα</span>
             </p>
           ) : null}
           {showSimple ? (
-            <>
-              <p className="flex items-center gap-1 text-caption font-bold">
-                <SparkleIcon className="size-3.5" />
-                Απλοποίηση από AI
-              </p>
-              <p className="text-body font-medium">{simple}</p>
-            </>
-          ) : (
-            <p className="whitespace-pre-wrap text-body font-medium">{message.text}</p>
-          )}
-
-          {message.imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- εικόνες χρηστών από εξωτερικό storage
-            <img src={message.imageUrl} alt={message.imageAlt ?? ""} className="max-h-72 rounded-2xl" />
-          ) : null}
-
-          {tag ? (
-            <p className={`flex items-center gap-1.5 text-footnote font-semibold ${isOwn ? "" : "text-ink-2"}`}>
-              <tag.Icon className="size-4" />
-              {tag.label}
+            <p className="gf-bubble__via">
+              <Icon name="sparkle" size={16} />
+              <span>Απλοποίηση από AI</span>
             </p>
           ) : null}
+          <p className="gf-bubble__text" style={{ whiteSpace: "pre-wrap" }}>
+            {showSimple ? simple : message.text}
+          </p>
+          {message.imageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- εικόνες χρηστών από εξωτερικό storage
+            <img src={message.imageUrl} alt={message.imageAlt ?? ""} style={{ maxHeight: 288, borderRadius: 16 }} />
+          ) : null}
+          <p className="gf-bubble__via">
+            {tag ? (
+              <>
+                <Icon name="mic" size={16} />
+                <span>{tag.label} · </span>
+              </>
+            ) : null}
+            <time dateTime={message.createdAt}>{time}</time>
+          </p>
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-1 gap-y-1 px-2">
-        <time dateTime={message.createdAt} className="px-1 text-caption text-ink-2">
-          {time}
-        </time>
-        {plan.speak && !guarded ? (
-          <Button variant="quiet" onClick={speaking ? onStop : onPlay} className="px-2 py-1 text-subheadline">
-            {speaking ? <StopIcon className="size-4" /> : <PlayIcon className="size-4" />}
-            {speaking ? "Σταμάτα" : "Άκου"}
-            <span className="sr-only"> το μήνυμα των {time}</span>
-          </Button>
-        ) : null}
-        {!guarded && (!isOwn || simple !== null) ? (
-          <Button
-            variant="accent"
-            onClick={showSimple ? () => setShowOriginal(true) : sayItSimply}
-            busy={simplifying}
-            className="rounded-full px-3 py-1 text-subheadline"
-          >
-            <LinesIcon className="size-4" />
-            {simplifying ? "Απλοποίηση…" : showSimple ? "Δείξε το αρχικό" : "Πες το απλά"}
-            <span className="sr-only"> το μήνυμα των {time}</span>
-          </Button>
-        ) : null}
-      </div>
+      {!guarded && (plan.speak || !isOwn || simple !== null) ? (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          {plan.speak ? (
+            <KitButton
+              variant="outline"
+              size="md"
+              icon={speaking ? "stop" : "play"}
+              aria-pressed={speaking}
+              onClick={speaking ? onStop : onPlay}
+            >
+              {speaking ? "Σταμάτα" : "Άκου"}
+              <span className="gf-sr-only"> το μήνυμα των {time}</span>
+            </KitButton>
+          ) : null}
+          {!isOwn || simple !== null ? (
+            <KitButton
+              variant="outline"
+              size="md"
+              icon="simplify"
+              aria-pressed={showSimple}
+              aria-busy={simplifying || undefined}
+              onClick={showSimple ? () => setShowOriginal(true) : sayItSimply}
+            >
+              {simplifying ? "Απλοποίηση…" : showSimple ? "Δείξε το αρχικό" : "Πες το απλά"}
+              <span className="gf-sr-only"> το μήνυμα των {time}</span>
+            </KitButton>
+          ) : null}
+        </div>
+      ) : null}
       {simplifyNote ? (
-        <p role="status" className="px-3 text-footnote text-ink-2">
+        <p role="status" className="gf-note">
           {simplifyNote}
         </p>
       ) : null}

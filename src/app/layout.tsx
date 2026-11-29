@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Manrope } from "next/font/google";
 import { AccessibilityProvider } from "@/features/accessibility/provider";
-import { AppShell } from "@/components/app-shell";
 import "./globals.css";
+// Το UI kit της «Γέφυρας» (κλάσεις gf-*): ισχύει μόνο μέσα στο .gf-page (βλ. app-shell.tsx).
+import "@/gefyra/styles/tokens.css";
+import "@/gefyra/styles/gefyra.css";
 
 // Γραμματοσειρά της «Γέφυρας»: Manrope, με ελληνικά. Φορτώνεται από το next/font (self-hosted στο build),
 // οπότε δουλεύει και χωρίς internet στη σκηνή.
@@ -31,7 +33,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="el" className={`${manrope.variable} h-full`}>
       <body className="min-h-full flex flex-col">
         <AccessibilityProvider>
-          <AppShell>{children}</AppShell>
+          {/* Το «σκελετό» το βάζει κάθε ομάδα διαδρομών: (app) → AppShell, (kit) → UI kit της Γέφυρας. */}
+          {children}
         </AccessibilityProvider>
       </body>
     </html>

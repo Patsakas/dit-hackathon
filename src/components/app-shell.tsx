@@ -26,6 +26,25 @@ const NAV = [
   { href: "/profile", label: "Προφίλ", Icon: UserIcon },
 ] as const;
 
+/**
+ * Σκελετός για τις οθόνες του UI kit της «Γέφυρας» (src/app/(kit)): χωρίς την κεφαλίδα και την πλαϊνή μπάρα,
+ * γιατί κάθε οθόνη του kit έχει δικό της <main> (Screen) και δική της κάτω μπάρα (TabBar).
+ */
+export function KitShell({ children }: { children: React.ReactNode }) {
+  return (
+      <AnnouncerProvider>
+        <a
+          href="#main"
+          className="sr-only z-50 rounded-xl bg-primary px-5 py-3 font-semibold text-on-primary focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+        >
+          Μετάβαση στο περιεχόμενο
+        </a>
+        <VisualAlertBanner />
+        <div className="gf-page">{children}</div>
+      </AnnouncerProvider>
+  );
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { user } = useAccessibility();
   return (
@@ -96,7 +115,7 @@ function MainNav() {
               <Link
                 href={href}
                 aria-current={current ? "page" : undefined}
-                className={`target flex flex-col items-center justify-center gap-[2px] rounded-[16px] px-[2px] py-[6px] text-[11px]/[15px] font-semibold no-underline md:flex-row md:justify-start md:gap-3 md:rounded-xl md:px-3 md:py-2 md:text-body ${
+                className={`target flex flex-col items-center justify-center gap-[2px] rounded-[16px] px-[2px] py-[6px] text-[13px]/[16px] font-bold no-underline md:flex-row md:justify-start md:gap-3 md:rounded-xl md:px-3 md:py-2 md:text-body ${
                   current
                     ? "bg-tint font-semibold text-accent md:bg-primary md:text-on-primary"
                     : "text-ink-2 hover:bg-surface-2 md:text-ink"

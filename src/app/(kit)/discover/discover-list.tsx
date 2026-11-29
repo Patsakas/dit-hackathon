@@ -1,319 +1,181 @@
 "use client";
 
 /**
- * Γνωριμίες (σχέδιο «Γέφυρα»): κάρτες με «Πάσο · Μου αρέσει · Πες γεια».
- * Προσαρμογές στους κανόνες μας: ΛΙΣΤΑ με κουμπιά, όχι στοίβα με swipe· πρώτα η κουβέντα (μια απάντηση
- * του ατόμου) και πώς επικοινωνεί, όχι η φωτογραφία (contract §3.6)· μόνο περιοχή, ποτέ απόσταση·
- * καθόλου φίλτρο αναπηρίας. «Πες γεια» = like με σχόλιο «Γεια σου!». Η συνομιλία ανοίγει μόνο με match.
+ * Γνωριμίες, ΑΚΡΙΒΩΣ όπως το UI kit (src/gefyra/screens/DiscoverScreen), με πραγματικά δεδομένα:
+ *  - Κουμπιά Πάσο · Μου αρέσει · Πες γεια (το σύρσιμο είναι προαιρετικό, ποτέ ο μόνος τρόπος).
+ *  - «Πρώτα η κουβέντα»: η κάρτα δείχνει μία απάντηση και πώς επικοινωνεί κάποιος, ποτέ διάγνωση.
+ *  - Μου αρέσει / Πες γεια → like (το «Γεια σου!» γίνεται το πρώτο μήνυμα αν κάνετε match).
+ *  - Η συνομιλία ανοίγει ΜΟΝΟ μετά από αμοιβαίο like (το επιβάλλει η βάση).
+ *  - Καθόλου φίλτρο αναπηρίας.
  */
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { personNominative, thePerson, toPerson } from "@/components/greek";
-import { commonInterests } from "@/components/interests";
-import { Avatar } from "@/components/ui/avatar";
-import { Button, ButtonLink } from "@/components/ui/button";
-import { CheckIcon, CloseIcon, HeartIcon, MicIcon, SendIcon, ShieldCheckIcon, SignIcon, SparkleIcon } from "@/components/ui/icons";
+import { withPerson } from "@/components/greek";
 import { useAnnounce } from "@/components/ui/announcer";
-import { ErrorNote, InfoNote } from "@/components/ui/notice";
-import { PageTitle, SectionTitle } from "@/components/ui/page-title";
 import { useAccessibility } from "@/features/accessibility/provider";
 import {
   data,
   getDatingProfile,
-  INTENTS,
   listLikesForMe,
+  listPhotos,
   PROMPTS,
   sendLike,
-  type DatingProfile,
   type IncomingLike,
 } from "@/features/data";
+import { Button } from "@/gefyra/components/Button";
+import type { IconName } from "@/gefyra/components/Icon";
+import { DiscoverScreen } from "@/gefyra/screens/DiscoverScreen";
+import { TAB_HREF } from "@/gefyra/routes";
+import type { Profile, SwipeDecision } from "@/gefyra/types";
 import type { PublicProfile } from "@/lib/types";
 
-const withPersonText = (person: PublicProfile) => `με ${thePerson(person)}`;
 
-const profileHref = (person: PublicProfile) => `/people/${encodeURIComponent(person.id)}`;
-
-interface Row {
-  person: PublicProfile;
-  dating: DatingProfile | null;
-  conversationId: string | null;
+/** Εικονίδιο για το «πώς επικοινωνεί» (μόνο για όψη: το κείμενο υπάρχει πάντα). */
+function commIcon(summary: string): IconName | undefined {
+  const s = summary.toLocaleLowerCase("el");
+  if (s.includes("νοηματ")) return "hand";
+  if (s.includes("φων") || s.includes("υπαγορ")) return "mic";
+  if (s.includes("γραπτ") || s.includes("γράφω")) return "message";
+  return undefined;
 }
 
+type Notice = { kind: "match"; person: PublicProfile; conversationId: string } | { kind: "sent"; person: PublicProfile };
+
 export function DiscoverList() {
-  const { user } = useAccessibility();
-  const [rows, setRows] = useState<Row[] | null>(null);
-  const [likes, setLikes] = useState<IncomingLike[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
+  const router = useRouter();
   const announce = useAnnounce();
-  /** Ό,τι έγινε σε κάθε κάρτα: like / γεια / match / πάσο, ή λάθος. */
-  const [outcome, setOutcome] = useState<Record<string, { kind: "liked" | "hi" | "matched" | "passed" | "error"; conversationId?: string }>>({});
-  const [busyId, setBusyId] = useState<string | null>(null);
-
-  async function like(person: PublicProfile, hi: boolean) {
-    setBusyId(person.id);
-    try {
-      const result = await sendLike(person.id, hi ? { comment: "Γεια σου!" } : undefined);
-      const kind = result.matched ? "matched" : hi ? "hi" : "liked";
-      setOutcome((o) => ({ ...o, [person.id]: { kind, conversationId: result.conversationId } }));
-      announce(
-        result.matched
-          ? `Κάνατε match ${withPersonText(person)}. Η συνομιλία άνοιξε.`
-          : hi
-            ? `Έστειλες «Γεια σου!» ${toPerson(person)}.`
-            : `Σου αρέσει ${personNominative(person)}.`,
-      );
-    } catch {
-      setOutcome((o) => ({ ...o, [person.id]: { kind: "error" } }));
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  function pass(person: PublicProfile) {
-    setOutcome((o) => ({ ...o, [person.id]: { kind: "passed" } }));
-    announce(`Έκρυψες ${thePerson(person)} από τη λίστα.`);
-  }
-
-  function undoPass(person: PublicProfile) {
-    setOutcome((o) => {
-      const next = { ...o };
-      delete next[person.id];
-      return next;
-    });
-  }
+  const { user } = useAccessibility();
+  const [profiles, setProfiles] = useState<Profile[] | null>(null);
+  const [people, setPeople] = useState<Record<string, PublicProfile>>({});
+  const [likes, setLikes] = useState<IncomingLike[]>([]);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
     (async () => {
       try {
-        const [people, conversations, incoming] = await Promise.all([
+        const [list, conversations, incoming] = await Promise.all([
           data.listDiscover(),
           data.listConversations(),
           listLikesForMe().catch(() => [] as IncomingLike[]),
         ]);
-        // Η πρώτη απάντηση κάθε ατόμου. Αν αποτύχει για κάποιον, η κάρτα μένει χωρίς αυτήν.
-        const dating = await Promise.all(people.map((p) => getDatingProfile(p.id).catch(() => null)));
+        // Όσοι έχουμε ήδη match είναι στα Μηνύματα, όχι στη στοίβα.
+        const fresh = list.filter((p) => !conversations.some((c) => c.memberIds.includes(p.id)));
+        const ids = fresh.map((p) => p.id);
+        const [photos, dating] = await Promise.all([
+          listPhotos(ids).catch(() => ({}) as Awaited<ReturnType<typeof listPhotos>>),
+          Promise.all(ids.map((id) => getDatingProfile(id).catch(() => null))),
+        ]);
         if (!alive) return;
         setLikes(incoming);
-        setRows(
-          people.map((person, i) => ({
-            person,
-            dating: dating[i],
-            conversationId: conversations.find((c) => c.memberIds.includes(person.id))?.id ?? null,
-          })),
+        setPeople(Object.fromEntries(fresh.map((p) => [p.id, p])));
+        setProfiles(
+          fresh.map((p, i): Profile => {
+            const own = photos[p.id] ?? [];
+            const first = dating[i]?.answers[0];
+            const icon = commIcon(p.communicationSummary);
+            return {
+              id: p.id,
+              name: p.displayName,
+              age: p.age,
+              city: p.area ?? "",
+              verified: p.verified,
+              photos: own.map((ph) => ph.url),
+              photoCount: Math.max(own.length, 1),
+              photoAlt: own[0]?.alt || undefined,
+              photoIsAi: own[0]?.aiGenerated,
+              quote: first ? { prompt: PROMPTS[first.promptId], text: first.text } : undefined,
+              tags: [
+                { label: p.communicationSummary, ...(icon ? { icon } : {}) },
+                ...p.interests.slice(0, 2).map((label) => ({ label })),
+              ],
+            };
+          }),
         );
       } catch {
-        if (alive) setError("Δεν φορτώθηκε η λίστα.");
+        if (alive) setError("Δεν φορτώθηκαν οι γνωριμίες. Έλεγξε τη σύνδεσή σου και άνοιξε ξανά τη σελίδα.");
       }
     })();
     return () => {
       alive = false;
     };
-  }, [attempt]);
+  }, []);
+
+  async function decide(profile: Profile, decision: SwipeDecision) {
+    const person = people[profile.id];
+    if (!person || decision === "pass") return;
+    try {
+      const result = await sendLike(person.id, decision === "hello" ? { comment: "Γεια σου!" } : undefined);
+      if (result.matched && result.conversationId) {
+        setNotice({ kind: "match", person, conversationId: result.conversationId });
+        announce(`Κάνατε match ${withPerson(person)}. Η συνομιλία άνοιξε.`);
+      } else {
+        setNotice({ kind: "sent", person });
+        announce(`Το like στάλθηκε ${person.gender === "Γυναίκα" ? "στη" : "στον"} ${person.displayName}.`);
+      }
+    } catch {
+      setError("Το like δεν στάλθηκε. Δοκίμασε ξανά.");
+    }
+  }
+
+  const banner =
+    error || notice || likes.length > 0 ? (
+      <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: "12px 16px 0" }}>
+        {error ? (
+          <p className="gf-note gf-note--strong" role="alert">
+            {error}
+          </p>
+        ) : null}
+        {notice?.kind === "match" ? (
+          <div className="gf-note gf-note--strong" role="status" style={{ flexDirection: "column", alignItems: "stretch" }}>
+            <span>Κάνατε match {withPerson(notice.person)}! Η συνομιλία άνοιξε.</span>
+            <Button size="md" onClick={() => router.push(`/chat/${notice.conversationId}`)}>
+              Πήγαινε στη συνομιλία
+            </Button>
+          </div>
+        ) : notice?.kind === "sent" ? (
+          <p className="gf-note gf-note--strong" role="status">
+            Το like στάλθηκε. Αν σου κάνει κι εκείνο το άτομο like, ανοίγει η συνομιλία.
+          </p>
+        ) : null}
+        {likes.length > 0 && !notice ? (
+          <div className="gf-note gf-note--strong" style={{ flexDirection: "column", alignItems: "stretch" }}>
+            <span>
+              Σου έκαναν like: {likes.map((l) => l.from.displayName).join(", ")}
+            </span>
+            <Button
+              size="md"
+              variant="accent"
+              onClick={() => router.push(`/people/${encodeURIComponent(likes[0].from.id)}`)}
+            >
+              Δες ποιος και απάντησε
+            </Button>
+          </div>
+        ) : null}
+      </div>
+    ) : null;
+
+  if (profiles === null && !error) {
+    return (
+      <p role="status" className="gf-screen gf-screen--light gf-empty">
+        Φόρτωση γνωριμιών…
+      </p>
+    );
+  }
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-6 sm:py-8">
-      <div className="flex flex-col gap-1 px-1">
-        <PageTitle>Γνωριμίες</PageTitle>
-        <p className="text-body text-ink-2">
-          Πρώτα η κουβέντα: δες τι απαντά ο καθένας και πώς επικοινωνεί. Μόνο περιοχή, ποτέ απόσταση.
-        </p>
-      </div>
-
-      {error ? (
-        <ErrorNote
-          title={error}
-          action={
-            <Button
-              onClick={() => {
-                setError(null);
-                setAttempt((n) => n + 1);
-              }}
-            >
-              Δοκίμασε ξανά
-            </Button>
-          }
-        >
-          Έλεγξε τη σύνδεσή σου.
-        </ErrorNote>
-      ) : null}
-
-      {likes.length > 0 ? (
-        <section aria-labelledby="likes-title" className="flex flex-col gap-2">
-          <SectionTitle id="likes-title">Σου έκαναν like ({likes.length})</SectionTitle>
-          <ul className="list-group">
-            {likes.map((like) => (
-              <li key={like.from.id} className="flex flex-col gap-2 px-4 py-3">
-                <p className="text-body">
-                  <span className="font-semibold">{like.from.displayName}</span>
-                  {like.answer ? <> στην απάντησή σου «{PROMPTS[like.answer.promptId]}»</> : " στο προφίλ σου"}
-                  {like.comment ? (
-                    <>
-                      : <q>{like.comment}</q>
-                    </>
-                  ) : null}
-                </p>
-                <ButtonLink href={profileHref(like.from)} variant="accent" className="self-start">
-                  Δες το προφίλ και απάντησε<span className="sr-only">: {like.from.displayName}</span>
-                </ButtonLink>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {rows === null && !error ? (
-        <p role="status" className="px-1 text-ink-2">
-          Φόρτωση…
-        </p>
-      ) : rows && rows.length === 0 ? (
-        <InfoNote title="Δεν υπάρχει κανείς ακόμα εδώ.">Ξαναδοκίμασε αργότερα.</InfoNote>
-      ) : (
-        <ul className="flex flex-col gap-4">
-          {rows?.map(({ person, dating, conversationId }) => {
-            const first = dating?.answers[0];
-            const intents = INTENTS.filter((i) => dating?.intents.includes(i.id)).map((i) => i.label);
-            const common = commonInterests(user?.interests ?? [], person.interests);
-            const done = outcome[person.id];
-            if (done?.kind === "passed") {
-              return (
-                <li key={person.id} className="card flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-                  <p className="text-body text-ink-2">Έκρυψες {thePerson(person)} από τη λίστα.</p>
-                  <Button variant="quiet" onClick={() => undoPass(person)}>
-                    Αναίρεση<span className="sr-only">: δείξε ξανά {thePerson(person)}</span>
-                  </Button>
-                </li>
-              );
-            }
-            const tags = person.communicationSummary.split(" · ").filter(Boolean);
-            return (
-              <li key={person.id}>
-                <article
-                  aria-labelledby={`person-${person.id}`}
-                  className="card flex flex-col gap-4 rounded-3xl p-5 shadow-[var(--shadow-card)]"
-                >
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Avatar name={person.displayName} tone="primary" className="size-14 text-title2" />
-                    <div className="flex min-w-0 flex-col">
-                      <h2 id={`person-${person.id}`} className="text-title2 font-extrabold">
-                        {person.displayName}, {person.age}
-                      </h2>
-                      {person.area ? <p className="text-subheadline font-semibold text-ink-2">{person.area}</p> : null}
-                    </div>
-                    {person.verified ? (
-                      <p className="ml-auto flex items-center gap-1 rounded-full bg-tint px-3 py-1 text-footnote font-bold text-accent">
-                        <ShieldCheckIcon className="size-4" />
-                        Επαληθευμένο
-                      </p>
-                    ) : null}
-                  </div>
-
-                  {first ? (
-                    <figure className="flex flex-col gap-1 rounded-2xl bg-surface-2 p-4">
-                      <figcaption className="text-footnote font-bold text-ink-2">{PROMPTS[first.promptId]}</figcaption>
-                      <blockquote className="text-body font-medium">{first.text}</blockquote>
-                    </figure>
-                  ) : null}
-
-                  <ul aria-label="Πώς επικοινωνεί" className="flex flex-wrap gap-2">
-                    {tags.map((tag) => {
-                      const Icon = /νοηματ/i.test(tag) ? SignIcon : /φων|μιλ|ακού/i.test(tag) ? MicIcon : null;
-                      return (
-                        <li
-                          key={tag}
-                          className="flex items-center gap-1.5 rounded-full border-[length:var(--border-w)] border-line bg-surface px-3 py-1.5 text-subheadline font-semibold"
-                        >
-                          {Icon ? <Icon className="size-4 text-accent" /> : null}
-                          {tag}
-                        </li>
-                      );
-                    })}
-                  </ul>
-
-                  {intents.length > 0 ? (
-                    <p className="text-subheadline">
-                      <span className="font-bold">Ψάχνει:</span> {intents.join(" · ")}
-                    </p>
-                  ) : null}
-                  {common.length > 0 ? (
-                    <p className="flex items-center gap-1 text-subheadline font-bold text-accent">
-                      <CheckIcon className="size-4" />
-                      Κοινά: {common.join(", ")}
-                    </p>
-                  ) : null}
-
-                  {done && done.kind !== "error" ? (
-                    <div role="status" className="flex flex-col gap-2 rounded-2xl bg-tint p-3">
-                      <p className="text-body font-bold">
-                        {done.kind === "matched"
-                          ? "Κάνατε match! Η συνομιλία άνοιξε."
-                          : done.kind === "hi"
-                            ? `Έστειλες «Γεια σου!». Αν σου κάνει like κι ${personNominative(person)}, ανοίγει η συνομιλία.`
-                            : `Σου αρέσει. Αν σου κάνει like κι ${personNominative(person)}, ανοίγει η συνομιλία.`}
-                      </p>
-                      {done.kind === "matched" && done.conversationId ? (
-                        <ButtonLink href={`/chat/${done.conversationId}`} variant="primary" className="self-start">
-                          <SendIcon className="size-5" />
-                          Πήγαινε στη συνομιλία
-                        </ButtonLink>
-                      ) : null}
-                    </div>
-                  ) : null}
-                  {done?.kind === "error" ? (
-                    <ErrorNote title="Το like δεν στάλθηκε.">Έλεγξε τη σύνδεσή σου και πάτα ξανά.</ErrorNote>
-                  ) : null}
-
-                  {/* «Πάσο · Μου αρέσει · Πες γεια», όπως στο σχέδιο: κουμπιά, όχι swipe. */}
-                  {!done || done.kind === "error" ? (
-                    <div className="grid grid-cols-3 items-end gap-2">
-                      <Button variant="quiet" onClick={() => pass(person)} className="flex-col gap-1 py-1 text-footnote">
-                        <span className="grid size-14 place-items-center rounded-full border-2 border-line bg-surface text-ink">
-                          <CloseIcon className="size-7" />
-                        </span>
-                        Πάσο<span className="sr-only">: κρύψε {thePerson(person)}</span>
-                      </Button>
-                      <Button
-                        variant="quiet"
-                        onClick={() => like(person, false)}
-                        busy={busyId === person.id}
-                        className="flex-col gap-1 py-1 text-footnote"
-                      >
-                        <span className="grid size-18 place-items-center rounded-full bg-cta text-on-cta shadow-[var(--shadow-cta)]">
-                          <HeartIcon className="size-9" />
-                        </span>
-                        Μου αρέσει<span className="sr-only">: {person.displayName}</span>
-                      </Button>
-                      <Button
-                        variant="quiet"
-                        onClick={() => like(person, true)}
-                        className="flex-col gap-1 py-1 text-footnote"
-                      >
-                        <span className="grid size-14 place-items-center rounded-full bg-primary text-on-primary">
-                          <SparkleIcon className="size-7" />
-                        </span>
-                        Πες γεια<span className="sr-only"> {toPerson(person)}</span>
-                      </Button>
-                    </div>
-                  ) : null}
-
-                  <div className="flex flex-wrap gap-2">
-                    <ButtonLink href={profileHref(person)} variant="secondary" className="rounded-full">
-                      Δες το προφίλ<span className="sr-only">: {person.displayName}</span>
-                    </ButtonLink>
-                    {conversationId ? (
-                      <ButtonLink href={`/chat/${conversationId}`} variant="accent" className="rounded-full">
-                        <SendIcon className="size-5" />
-                        Συνομιλία<span className="sr-only">: {person.displayName}</span>
-                      </ButtonLink>
-                    ) : null}
-                  </div>
-                </article>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
+    <DiscoverScreen
+      // key: όταν φορτωθούν νέα προφίλ, η στοίβα ξεκινά από την αρχή
+      key={profiles?.length ?? 0}
+      profiles={profiles ?? []}
+      banner={banner}
+      emptyText={user ? "Είδες όλα τα προφίλ για τώρα. Ξαναδές αργότερα." : "Συνδέσου για να δεις γνωριμίες."}
+      onDecision={decide}
+      onOpenProfile={(p) => router.push(`/people/${encodeURIComponent(p.id)}`)}
+      onOpenFilters={() => router.push("/profile")}
+      onNavigate={(tab) => router.push(TAB_HREF[tab])}
+    />
   );
 }

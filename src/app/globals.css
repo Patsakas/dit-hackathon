@@ -21,7 +21,7 @@
   --surface-2: #e6e0f2; /* εισερχόμενα μηνύματα, γκρι κουμπιά, ετικέτες */
   --separator: #d9cff5; /* διακοσμητικό */
   --ink: #2a1257; /* κύριο κείμενο (14:1) */
-  --ink-2: #5a4a80; /* δευτερεύον κείμενο (≥ 6:1) */
+  --ink-2: #45356a; /* δευτερεύον κείμενο (≈ 9:1: πιο έντονο από πριν, διαβάζεται και σε μικρά γράμματα) */
   --line: #7b6aa6; /* περιγράμματα πεδίων/διακοπτών (≥ 3:1) */
   --accent: #4b1fd1; /* κείμενο-σύνδεσμοι, tinted κουμπιά (≥ 7:1) */
   --on-accent: #ffffff;
@@ -62,9 +62,9 @@
     --surface-2: #2c2150;
     --separator: #3a2a66;
     --ink: #ffffff;
-    --ink-2: #c9c2da;
-    --line: #8d7fb8;
-    --accent: #b39dff;
+    --ink-2: #ebe6f7; /* δευτερεύον κείμενο στο σκούρο: σχεδόν λευκό, για να διαβάζεται */
+    --line: #a597d0;
+    --accent: #cbbaff;
     --on-accent: #120a24;
     --tint: #2e1f5e;
     --primary: #7c4dff;
@@ -163,11 +163,11 @@
   --text-body--letter-spacing: -0.01em;
   --text-callout: 1rem; /* 16 */
   --text-callout--line-height: 1.31;
-  --text-subheadline: 0.9375rem; /* 15 */
+  --text-subheadline: 1rem; /* 16 (ήταν 15: πιο ευανάγνωστο) */
   --text-subheadline--line-height: 1.33;
-  --text-footnote: 0.8125rem; /* 13 */
+  --text-footnote: 0.9375rem; /* 15 (ήταν 13: τα μικρά γράμματα δεν διαβάζονταν) */
   --text-footnote--line-height: 1.38;
-  --text-caption: 0.75rem; /* 12 */
+  --text-caption: 0.875rem; /* 14 (ήταν 12) */
   --text-caption--line-height: 1.33;
 
   /*
@@ -334,4 +334,9 @@
 :root[data-contrast="high"] button.target,
 :root[data-contrast="high"] a.target {
   border: var(--border-w) solid var(--line);
+}
+
+/* Βασικό πάχος γραμμάτων 500 (όχι 400): η Manrope στο 400 είναι λεπτή και «σβήνει» σε μικρά μεγέθη. */
+body {
+  font-weight: 500;
 }

@@ -13,9 +13,8 @@
 import { useEffect, useRef, useState } from "react";
 import { toPerson } from "@/components/greek";
 import { useAnnounce } from "@/components/ui/announcer";
-import { Button } from "@/components/ui/button";
-import { TextArea } from "@/components/ui/fields";
-import { MicIcon, PlayIcon, SendIcon, SparkleIcon, StopIcon } from "@/components/ui/icons";
+import { Button as KitButton, IconButton } from "@/gefyra/components/Button";
+import { Icon } from "@/gefyra/components/Icon";
 import { bridge, describeSpeechError } from "@/features/bridge";
 import type { ListenHandle } from "@/lib/contracts";
 import type { AccessibilityPreferences, PublicProfile } from "@/lib/types";
@@ -28,14 +27,17 @@ type Props = {
   initialDraft?: string | null;
   /** null = στάλθηκε, string = μήνυμα λάθους για τον χρήστη. */
   onSend(text: string, kind: "text" | "voice", audio?: Blob): Promise<string | null>;
+  /** «Νοηματική»: ανοίγει την κάμερα νοημάτων (όπως στο UI kit). */
+  onSign?(): void;
+  signOpen?: boolean;
 };
 
-export function Composer({ other, sendMode, suggestions, initialDraft, onSend }: Props) {
+export function Composer({ other, sendMode, suggestions, initialDraft, onSend, onSign, signOpen = false }: Props) {
   const announce = useAnnounce();
   // Το μικρόφωνο ανοίγει μόνο σε https ή localhost. Στο κινητό μέσω http://192.168.x.x: γραπτά.
   const secure = typeof window === "undefined" || window.isSecureContext;
   const canListen = bridge.isListeningSupported() && secure;
-  const [mode, setMode] = useState<"text" | "voice">(sendMode === "voice" && canListen ? "voice" : "text");
+  const [mode] = useState<"text" | "voice">(sendMode === "voice" && canListen ? "voice" : "text");
   // Το Composer εμφανίζεται αφού φορτώσει η συνομιλία, οπότε το initialDraft είναι ήδη γνωστό.
   const [draft, setDraft] = useState(initialDraft ?? "");
   const [fromVoice, setFromVoice] = useState(false);
@@ -128,69 +130,84 @@ export function Composer({ other, sendMode, suggestions, initialDraft, onSend }:
     announce("Η πρόταση μπήκε στο πεδίο. Έλεγξέ την και πάτα Αποστολή.");
   }
 
-  function switchMode() {
-    if (listening) stopListening();
-    const next = mode === "voice" ? "text" : "voice";
-    setMode(next);
-    setError(null);
-    announce(next === "voice" ? "Τώρα στέλνεις μιλώντας." : "Τώρα στέλνεις γράφοντας.");
-  }
+  const hasText = draft.trim().length > 0;
 
-  const micButton = (big: boolean) => (
-    <Button
-      variant={listening ? "danger" : "cta"}
-      onClick={listening ? stopListening : startListening}
-      className={big ? "min-h-16 w-full rounded-full text-title3" : "size-14 shrink-0 rounded-full p-0!"}
-    >
-      {listening ? <StopIcon className={big ? "size-7" : "size-6"} /> : <MicIcon className={big ? "size-7" : "size-7"} />}
-      {big ? (
-        listening ? "Σταμάτα την ηχογράφηση" : draft ? "Πάτα και συνέχισε να μιλάς" : "Πάτα και μίλα"
-      ) : (
-        <span className="sr-only">{listening ? "Σταμάτα την ηχογράφηση" : "Μίλα αντί να γράψεις"}</span>
-      )}
-    </Button>
-  );
-
+  // Όπως ο Composer του UI kit: πεδίο · «Νοηματική» · μεγάλο μικρόφωνο (χωρίς κείμενο) ή «Αποστολή» (με κείμενο).
   return (
-    <section aria-labelledby="composer-title" className="card flex flex-col gap-3 p-3 shadow-[var(--shadow-card)] sm:p-4">
-      <h2 id="composer-title" className="sr-only">
-        Νέο μήνυμα
+    <section aria-labelledby="composer-title" style={{ position: "sticky", bottom: 0, zIndex: 5 }}>
+      <h2 id="composer-title" className="gf-sr-only">
+        Νέο μήνυμα {recipient}
       </h2>
 
       {suggestions.length > 0 ? (
-        <div className="flex flex-col gap-2">
-          <h3 className="flex flex-wrap items-center gap-x-1.5 px-1 text-footnote font-bold text-ink-2">
-            <SparkleIcon className="size-4 text-accent" />
-            Προτάσεις AI
-            <span className="font-medium">· τίποτα δεν στέλνεται χωρίς εσένα</span>
-          </h3>
-          <ul className="flex flex-wrap gap-2">
+        <div style={{ background: "var(--gf-white)", borderTop: "1px solid var(--gf-border)", paddingTop: 10 }}>
+          <p className="gf-note" style={{ justifyContent: "flex-start", padding: "0 16px" }}>
+            <Icon name="sparkle" size={16} />
+            <span>Προτάσεις AI · τίποτα δεν στέλνεται χωρίς εσένα</span>
+          </p>
+          <ul className="gf-chips" style={{ paddingTop: 8, paddingBottom: 4 }}>
             {suggestions.map((s) => (
               <li key={s}>
-                <Button variant="accent" onClick={() => applySuggestion(s)} className="rounded-full py-2 text-subheadline">
+                <button type="button" className="gf-chip" onClick={() => applySuggestion(s)}>
                   {s}
-                </Button>
+                </button>
               </li>
             ))}
           </ul>
         </div>
       ) : null}
 
-      {/* Όσοι στέλνουν με φωνή: μεγάλο μικρόφωνο πρώτα. Οι υπόλοιποι: το μικρόφωνο δίπλα στο πεδίο. */}
-      {mode === "voice" ? micButton(true) : null}
-      {listening ? (
-        <p className="flex items-center justify-center gap-2 text-subheadline font-bold">
-          <span aria-hidden="true" className="size-2.5 animate-pulse rounded-full bg-danger" />
-          Ηχογράφηση…
-        </p>
+      {listening || error || (fromVoice && hasText) ? (
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: 8,
+            padding: "10px 16px 0",
+            background: "var(--gf-white)",
+          }}
+        >
+          {listening ? (
+            <p className="gf-note" role="status">
+              <span className="gf-live-dot" aria-hidden="true" />
+              <span>Σε ακούω… πάτα ξανά το κόκκινο κουμπί για να σταματήσεις.</span>
+            </p>
+          ) : null}
+          {error ? (
+            <p className="gf-note gf-note--strong" role="alert" id="composer-error">
+              <Icon name="shieldAlert" size={18} />
+              <span>{error}</span>
+            </p>
+          ) : null}
+          {fromVoice && hasText && !listening ? (
+            <KitButton variant="outline" size="md" icon="play" onClick={() => void bridge.speak(draft)}>
+              Άκου τι θα σταλεί
+            </KitButton>
+          ) : null}
+        </div>
       ) : null}
 
-      <div className="flex items-end gap-2">
-        <TextArea
+      <form
+        className="gf-composer"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <label htmlFor="composer-input" className="gf-sr-only">
+          {fromVoice ? "Τι θα σταλεί (μπορείς να το διορθώσεις)" : `Μήνυμα ${recipient}`}
+        </label>
+        <textarea
           ref={textarea}
-          label={fromVoice ? "Τι θα σταλεί (μπορείς να το διορθώσεις)" : `Μήνυμα ${recipient}`}
-          hint="Enter: αποστολή · Shift + Enter: νέα γραμμή"
+          id="composer-input"
+          className="gf-input"
+          rows={1}
+          placeholder="Γράψε…"
           value={draft}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? "composer-error" : undefined}
+          style={{ paddingTop: 15, resize: "none", lineHeight: 1.4 }}
           onChange={(e) => {
             setDraft(e.target.value);
             if (error) setError(null);
@@ -201,32 +218,30 @@ export function Composer({ other, sendMode, suggestions, initialDraft, onSend }:
               void submit();
             }
           }}
-          error={error ?? undefined}
-          rows={1}
-          placeholder="Γράψε…"
-          className="min-h-14 rounded-3xl"
-          wrapperClassName="min-w-0 flex-1"
+          enterKeyHint="send"
         />
-        {mode === "text" && canListen ? micButton(false) : null}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="primary" onClick={submit} busy={sending} className="rounded-full shadow-[var(--shadow-primary)]">
-          <SendIcon className="size-5" />
-          {sending ? "Αποστολή…" : "Στείλε"}
-        </Button>
-        {fromVoice && draft.trim() ? (
-          <Button onClick={() => void bridge.speak(draft)} className="rounded-full">
-            <PlayIcon className="size-5" />
-            Άκου τι θα σταλεί
-          </Button>
+        {onSign ? (
+          <button type="button" className="gf-sign-btn" onClick={onSign} aria-expanded={signOpen}>
+            <Icon name="hand" size={24} />
+            <span>Νοηματική</span>
+          </button>
         ) : null}
-        {mode === "voice" ? (
-          <Button variant="quiet" onClick={switchMode} className="ml-auto">
-            Γράψε αντί να μιλήσεις
-          </Button>
-        ) : null}
-      </div>
+        {hasText && !listening ? (
+          <IconButton type="submit" label={sending ? "Αποστολή…" : `Στείλε ${recipient}`} icon="send" variant="violet" size={64} iconSize={26} aria-busy={sending || undefined} />
+        ) : canListen ? (
+          <IconButton
+            label={listening ? "Σταμάτα την ηχογράφηση" : "Μίλα"}
+            icon={listening ? "stop" : "mic"}
+            variant={listening ? "danger" : "accent"}
+            size={64}
+            iconSize={28}
+            aria-pressed={listening}
+            onClick={listening ? stopListening : startListening}
+          />
+        ) : (
+          <IconButton type="submit" label={`Στείλε ${recipient}`} icon="send" variant="violet" size={64} iconSize={26} />
+        )}
+      </form>
     </section>
   );
 }

@@ -1,0 +1,54 @@
+/* Γέφυρα design tokens — every colour and radius used by the components. */
+:root {
+  /* Brand */
+  --gf-violet: #6d3bff;
+  --gf-violet-deep: #4b1fd1;
+  --gf-plum: #2a1257;
+  --gf-lavender: #f4f0ff;
+  --gf-orange: #ff7a45; /* use plum text on orange: white fails contrast (2.6:1) */
+  --gf-white: #ffffff;
+
+  /* Surfaces & lines */
+  --gf-bubble: #e6e0f2;
+  --gf-tile: #ede6ff;
+  --gf-border: #e2daf7;
+  --gf-border-strong: #d9cff5;
+  --gf-avatar-neutral: #ddd6ec;
+  --gf-night: #120a24;
+  --gf-overlay: rgba(18, 10, 36, 0.84);
+
+  /* Text (all ≥ 4.5:1 on lavender/white) */
+  --gf-text: var(--gf-plum);
+  --gf-text-muted: #45356a; /* πιο έντονο από το σχέδιο (≈ 9:1), για να διαβάζεται και σε μικρά γράμματα */
+  --gf-text-subtle: #3d2d66;
+  --gf-placeholder: #5a4a80;
+
+  /* Status */
+  --gf-danger: #d92d20;
+  --gf-live: #ff4d4d;
+
+  /* Boundary zones (differ in lightness, not only hue) */
+  --gf-zone-numb: #c9c2da;
+  --gf-zone-pain: #e5484d;
+  --gf-zone-like: #34c77b;
+
+  /* Type */
+  --gf-font: var(--font-manrope), 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Shape */
+  --gf-radius-sm: 12px;
+  --gf-radius: 16px;
+  --gf-radius-lg: 20px;
+  --gf-radius-xl: 24px;
+  --gf-radius-pill: 999px;
+
+  /* Elevation */
+  --gf-shadow-card: 0 12px 30px rgba(42, 18, 87, 0.1);
+  --gf-shadow-float: 0 18px 40px rgba(42, 18, 87, 0.2);
+
+  /* Layout */
+  --gf-max-width: 480px;
+  --gf-touch: 44px;
+  --gf-safe-top: env(safe-area-inset-top, 0px);
+  --gf-safe-bottom: env(safe-area-inset-bottom, 0px);
+}

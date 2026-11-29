@@ -6,25 +6,38 @@
  * Τίμια: η Γέφυρα αναγνωρίζει ΜΟΝΟ τα νοήματα που της δείχνεις εδώ, όχι όλη την ΕΝΓ. Ιδανικά τα δείχνει
  * Κωφός χρήστης της ΕΝΓ. Τα δείγματα (αριθμοί, όχι βίντεο) μένουν σε αυτή τη συσκευή.
  *
- * Ροή: διαλέγεις νόημα → «Πάρε 3 δείγματα» → κάνεις το νόημα και κατεβάζεις τα χέρια, 3 φορές →
+ * Ροή: διαλέγεις νόημα → «Πρόσθεσε στο λεξιλόγιο» → 3-2-1 → 8″ εγγραφή (το νόημα ξανά και ξανά) → «Stop!» →
  * «Δοκίμασε»: κάθε νόημα που κάνεις λέει τι αναγνωρίστηκε, ή «Δεν το αναγνώρισα» (ποτέ μάντεμα).
  */
 
 import Link from "next/link";
-import { useId, useState, useSyncExternalStore } from "react";
-import { recognize, SUGGESTED_GLOSSES, type SignEntry } from "@/features/bridge/sign/engine";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import {
+  calibrate,
+  extractSamples,
+  recognize,
+  SUGGESTED_GLOSSES,
+  type HandFrame,
+  type SignEntry,
+} from "@/features/bridge/sign/engine";
 import { useSignCamera } from "@/features/bridge/sign/use-sign-camera";
 import { addSample, loadVocabulary, removeGloss, saveVocabulary } from "@/features/bridge/sign/vocabulary";
+import { playCue } from "../_components/cue";
 import { SignCameraView } from "../_components/sign-camera-view";
 import { button } from "../_components/ui";
 
-const SAMPLES_PER_SIGN = 3;
+/** Πόσα δευτερόλεπτα γράφει το «Πρόσθεσε στο λεξιλόγιο» (ο χρήστης κάνει το νόημα ξανά και ξανά). */
+const RECORD_SECONDS = 8;
 
 const noopSubscribe = () => () => {};
 
 /** Το λεξιλόγιο είναι στο localStorage: η οθόνη αποδίδεται μόνο στον browser (όχι hydration mismatch). */
 export function SignTeacher() {
-  const isClient = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const isClient = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
   return isClient ? (
     <Teacher />
   ) : (
@@ -43,45 +56,112 @@ function Teacher() {
   const [gloss, setGloss] = useState(SUGGESTED_GLOSSES[0]);
   const [custom, setCustom] = useState("");
   const [mode, setMode] = useState<"teach" | "test">("teach");
-  const [remaining, setRemaining] = useState(0);
   const [message, setMessage] = useState("");
+  /** Εγγραφή με χρόνο: αντίστροφη μέτρηση 3-2-1, μετά RECORD_SECONDS εγγραφή, μετά «Stop!». */
+  const [phase, setPhase] = useState<"idle" | "countdown" | "recording" | "stopped">("idle");
+  const [count, setCount] = useState(0);
+  const frames = useRef<{ frame: HandFrame | null; now: number }[]>([]);
+  const timers = useRef<number[]>([]);
+  const recordingFor = useRef("");
+  const cameraBox = useRef<HTMLDivElement>(null);
 
   const target = (custom.trim() || gloss).toLocaleUpperCase("el");
 
   const cam = useSignCamera({
     active: cameraOn,
     source,
+    onFrame: (frame, now) => {
+      if (phase === "recording") frames.current.push({ frame, now });
+    },
     onSegment: (sequence) => {
-      if (mode === "teach" && remaining > 0) {
-        const next = addSample(vocabulary, target, sequence);
-        setVocabulary(next);
-        saveVocabulary(next);
-        const left = remaining - 1;
-        setRemaining(left);
-        const count = next.find((e) => e.gloss === target)?.samples.length ?? 0;
-        setMessage(
-          left > 0
-            ? `Κράτησα δείγμα ${count} για «${target}». Κάν' το άλλη μία φορά.`
-            : `Έτοιμο: «${target}» με ${count} δείγματα. Πάτα «Δοκίμασε» για να το ελέγξεις.`,
-        );
-        return;
-      }
-      if (mode === "test") {
-        const result = recognize(sequence, vocabulary);
-        setMessage(
-          result.status === "recognized"
-            ? `Αναγνωρίστηκε: «${result.gloss}».`
-            : "Δεν το αναγνώρισα. Κάν' το ξανά, πιο καθαρά, ή δίδαξέ το με περισσότερα δείγματα.",
-        );
-      }
+      if (mode !== "test" || phase !== "idle") return;
+      const threshold = calibrate(vocabulary);
+      const result = recognize(sequence, vocabulary, threshold);
+      // Λέμε και ΓΙΑΤΙ: πόσο κοντά ήταν στο πιο όμοιο νόημα (100% = ίδιο, κάτω από το όριο = όχι).
+      const match = (d?: number) => (d === undefined ? 0 : Math.max(0, Math.round((1 - d / (threshold * 2)) * 100)));
+      const needed = match(threshold);
+      setMessage(
+        result.status === "recognized"
+          ? `Αναγνωρίστηκε: «${result.gloss}» (ομοιότητα ${match(result.distance)}%).`
+          : result.best
+            ? `Δεν το αναγνώρισα. Πιο κοντά ήταν το «${result.best}» (ομοιότητα ${match(result.distance)}%, χρειάζεται τουλάχιστον ${needed}%). Κάν' το όπως στα δείγματα, ή πρόσθεσε 1–2 δείγματα ακόμα.`
+            : "Δεν το αναγνώρισα: το λεξιλόγιο είναι άδειο. Δίδαξε πρώτα ένα νόημα.",
+      );
     },
   });
 
-  function startSamples() {
+  const clearTimers = () => {
+    timers.current.forEach((t) => window.clearTimeout(t));
+    timers.current = [];
+  };
+  useEffect(() => clearTimers, []);
+
+  /** «Πρόσθεσε στο λεξιλόγιο»: 3-2-1, εγγραφή RECORD_SECONDS, «Stop!», και κάθε επανάληψη γίνεται δείγμα. */
+  function startRecording() {
+    if (phase === "countdown" || phase === "recording") return;
     if (!cameraOn) setCameraOn(true);
+    clearTimers();
     setMode("teach");
-    setRemaining(SAMPLES_PER_SIGN);
-    setMessage(`Κάνε το νόημα «${target}» και μετά κατέβασε τα χέρια. ${SAMPLES_PER_SIGN} φορές.`);
+    recordingFor.current = target;
+    // Στο κινητό η κάμερα είναι πάνω από το κουμπί: τη φέρνουμε στην οθόνη για να φαίνεται το 3-2-1.
+    requestAnimationFrame(() =>
+      cameraBox.current?.scrollIntoView({
+        block: "center",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      }),
+    );
+    setPhase("countdown");
+    setCount(3);
+    setMessage(`Ετοιμάσου: «${target}». Η εγγραφή ξεκινά σε 3…`);
+    playCue();
+    timers.current.push(
+      window.setTimeout(() => {
+        setCount(2);
+        playCue();
+      }, 1000),
+      window.setTimeout(() => {
+        setCount(1);
+        playCue();
+      }, 2000),
+      window.setTimeout(() => {
+        frames.current = [];
+        setPhase("recording");
+        setCount(RECORD_SECONDS);
+        setMessage(
+          `Γράφω! Κάνε το νόημα «${recordingFor.current}» ξανά και ξανά, με μια μικρή παύση ανάμεσα, για ${RECORD_SECONDS} δευτερόλεπτα.`,
+        );
+        playCue();
+        for (let i = 1; i < RECORD_SECONDS; i++) {
+          timers.current.push(window.setTimeout(() => setCount(RECORD_SECONDS - i), i * 1000));
+        }
+        timers.current.push(window.setTimeout(() => stopRecording(), RECORD_SECONDS * 1000));
+      }, 3000),
+    );
+  }
+
+  function stopRecording() {
+    clearTimers();
+    playCue();
+    setPhase("stopped");
+    const samples = extractSamples(frames.current);
+    frames.current = [];
+    const g = recordingFor.current;
+    if (samples.length === 0) {
+      setMessage(
+        `Stop! Δεν είδα το νόημα «${g}»: τα χέρια δεν φάνηκαν αρκετά. Κάθισε πιο πίσω, με καλό φως, και πάτα ξανά «Πρόσθεσε στο λεξιλόγιο».`,
+      );
+    } else {
+      let next = vocabulary;
+      for (const sample of samples) next = addSample(next, g, sample);
+      setVocabulary(next);
+      saveVocabulary(next);
+      const total = next.find((e) => e.gloss === g)?.samples.length ?? samples.length;
+      setMessage(
+        `Stop! Κράτησα ${samples.length} ${samples.length === 1 ? "δείγμα" : "δείγματα"} για «${g}» (σύνολο ${total}). ` +
+          (total < 3 ? "Πρόσθεσε άλλη μία εγγραφή για καλύτερη αναγνώριση." : "Πάτα «Δοκίμασε» για να το ελέγξεις."),
+      );
+    }
+    timers.current.push(window.setTimeout(() => setPhase("idle"), 1500));
   }
 
   function erase(g: string) {
@@ -90,6 +170,8 @@ function Teacher() {
     saveVocabulary(next);
     setMessage(`Σβήστηκε το «${g}».`);
   }
+
+  const busy = phase === "countdown" || phase === "recording";
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 sm:p-8">
@@ -142,12 +224,13 @@ function Teacher() {
             <li>
               Άνοιξε σε άλλη καρτέλα ένα βίντεο ΕΝΓ, π.χ. από το κανάλι{" "}
               <a href="https://www.youtube.com/@noimatizoume" target="_blank" rel="noreferrer">
-                Νοηματίζουμε<span className="sr-only"> (ανοίγει σε νέα καρτέλα)</span>
+                Νοηματίζουμε
+                <span className="sr-only"> (ανοίγει σε νέα καρτέλα)</span>
               </a>
               , και βάλ’ το στο σημείο του νοήματος.
             </li>
             <li>Εδώ πάτα «Από καρτέλα (βίντεο)» και διάλεξε εκείνη την καρτέλα.</li>
-            <li>Διάλεξε το νόημα, πάτα «Πάρε 3 δείγματα» και παίξε το βίντεο (ή το ίδιο σημείο 3 φορές).</li>
+            <li>Διάλεξε το νόημα, πάτα «Πρόσθεσε στο λεξιλόγιο» και παίξε το βίντεο μετά το 3-2-1.</li>
             <li>Στο τέλος κάνε 1–2 δείγματα και εσύ από την κάμερα, για να αναγνωρίζει και τα δικά σου χέρια.</li>
           </ol>
           <p className="mt-2 text-base text-(--ink-2)">
@@ -156,7 +239,39 @@ function Teacher() {
         </details>
       </section>
 
-      {cameraOn ? <SignCameraView {...cam} mirrored={source === "camera"} /> : null}
+      {cameraOn ? (
+        <div ref={cameraBox}>
+          <SignCameraView {...cam} mirrored={source === "camera"}>
+            {/* 3-2-1 / χρόνος / Stop!: μεγάλα, πάνω στο βίντεο (οπτικά για όσους δεν ακούνε τον ήχο). */}
+            {phase !== "idle" ? (
+              <div aria-hidden="true" className="absolute inset-0 grid place-items-center bg-black/25">
+                <div className="flex flex-col items-center gap-2 rounded-3xl bg-black/60 px-8 py-5 text-center">
+                  {phase === "countdown" ? (
+                    <span className="text-[96px] leading-none font-extrabold">{count}</span>
+                  ) : phase === "recording" ? (
+                    <>
+                      <span className="flex items-center gap-2 text-xl font-extrabold">
+                        <span className="size-4 animate-pulse rounded-full bg-[#ff4d4d]" />
+                        Γράφω · {count}″
+                      </span>
+                      <span className="h-2 w-48 overflow-hidden rounded-full bg-white/25">
+                        <span
+                          className="block h-full bg-[#ff7a45] transition-[width] duration-1000 ease-linear"
+                          style={{
+                            width: `${(count / RECORD_SECONDS) * 100}%`,
+                          }}
+                        />
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-[64px] leading-none font-extrabold">Stop!</span>
+                  )}
+                </div>
+              </div>
+            ) : null}
+          </SignCameraView>
+        </div>
+      ) : null}
 
       {/* Τα αποτελέσματα ανακοινώνονται (όχι κάθε κίνηση των χεριών). */}
       <p role="status" className="min-h-8 rounded-xl bg-(--surface) p-3 text-lg font-bold">
@@ -197,23 +312,34 @@ function Teacher() {
           />
         </div>
         <div className="flex flex-wrap gap-3">
-          <button type="button" className={button.primary(false)} onClick={startSamples}>
-            Πάρε {SAMPLES_PER_SIGN} δείγματα για «{target}»
-          </button>
+          {phase === "recording" ? (
+            <button type="button" className={button.primary(false)} onClick={stopRecording}>
+              Stop τώρα
+            </button>
+          ) : (
+            <button
+              type="button"
+              aria-busy={busy || undefined}
+              className={button.primary(false)}
+              onClick={startRecording}
+            >
+              {phase === "countdown" ? `Ξεκινά σε ${count}…` : `Πρόσθεσε στο λεξιλόγιο: «${target}»`}
+            </button>
+          )}
           <button
             type="button"
             aria-pressed={mode === "test"}
             className={button.secondary(false)}
             onClick={() => {
               if (!cameraOn) setCameraOn(true);
-              setRemaining(0);
+              if (busy) return;
               setMode(mode === "test" ? "teach" : "test");
               setMessage(
                 mode === "test"
                   ? ""
                   : vocabulary.length === 0
                     ? "Δίδαξε πρώτα τουλάχιστον ένα νόημα."
-                    : "Κάνε ένα νόημα και κατέβασε τα χέρια: θα σου πω τι αναγνώρισα.",
+                    : "Κάνε ένα νόημα και μετά κατέβασε τα χέρια ή κράτα τα ακίνητα: θα σου πω τι αναγνώρισα.",
               );
             }}
           >
@@ -231,7 +357,10 @@ function Teacher() {
         ) : (
           <ul className="flex flex-col gap-2">
             {vocabulary.map((e) => (
-              <li key={e.gloss} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-(--surface) p-3">
+              <li
+                key={e.gloss}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-(--surface) p-3"
+              >
                 <span className="text-lg font-bold">
                   {e.gloss}{" "}
                   <span className="font-normal text-(--ink-2)">
