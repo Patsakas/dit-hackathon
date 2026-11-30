@@ -43,3 +43,6 @@ next-env.d.ts
 
 # MediaPipe (νοηματική): μεγάλα αρχεία, τοπικά μόνο. Χωρίς αυτά ο κώδικας τα παίρνει από το CDN.
 /public/mediapipe/
+
+# πιστοποιητικό του demo από το κινητό (scripts/phone-https.mjs)
+/.cert/

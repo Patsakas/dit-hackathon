@@ -73,7 +73,8 @@ function VoicePicker({ me, large }: { me: PublicProfile; large: boolean }) {
       </p>
       {voices && !usesCloud && (
         <p className="max-w-prose text-base">
-          Τώρα ακούγεται η φωνή του browser σου. Όταν ρυθμιστεί η cloud υπηρεσία φωνής, οι φωνές θα ακούγονται πιο φυσικά.
+          Τώρα ακούγεται η φωνή του browser σου. Όταν ρυθμιστεί η cloud υπηρεσία φωνής, οι φωνές θα ακούγονται πιο
+          φυσικά.
         </p>
       )}
 
@@ -84,10 +85,7 @@ function VoicePicker({ me, large }: { me: PublicProfile; large: boolean }) {
           <legend className="mb-2 text-2xl font-bold">Διάλεξε φωνή</legend>
           <ul className="flex flex-col gap-3">
             {voices.map((voice, index) => (
-              <li
-                key={voice.id}
-                className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-(--line) p-3"
-              >
+              <li key={voice.id} className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-(--line) p-3">
                 <input
                   ref={index === 0 ? firstRadioRef : undefined}
                   id={`voice-${voice.id}`}
@@ -118,6 +116,24 @@ function VoicePicker({ me, large }: { me: PublicProfile; large: boolean }) {
           </ul>
         </fieldset>
       )}
+
+      {/* «Η δική σου φωνή»: μόνο για το demo, δεν κάνει ακόμα εκπαίδευση φωνής. Δεν είναι απενεργοποιημένο
+          (κανόνας προσβασιμότητας): αν πατηθεί, λέει καθαρά ότι δεν είναι διαθέσιμο ακόμα. */}
+      <button
+        type="button"
+        className={`flex w-full flex-col items-start gap-1 rounded-xl border-2 border-dashed border-(--line) bg-(--surface) p-4 text-left ${large ? "min-h-16" : "min-h-11"} ${focusRing}`}
+        onClick={() => {
+          setError(null);
+          setStatus(
+            "Η δική σου φωνή, εκπαιδευμένη με AI, δεν είναι διαθέσιμη ακόμα. Μέχρι τότε διάλεξε μία από τις φωνές πιο πάνω.",
+          );
+        }}
+      >
+        <span className="text-xl font-bold">
+          <span aria-hidden="true">🎙️ </span>Η δική σου φωνή<span className="sr-only">, </span>
+        </span>
+        <span className="text-base font-semibold text-(--ink-2)">Εκπαιδευμένη με AI</span>
+      </button>
 
       {error && (
         <p role="alert" className="text-lg font-semibold text-(--danger)">

@@ -25,18 +25,62 @@ import type { ListenHandle } from "@/lib/contracts";
 import type { AccessibilityProfile, LiveEvent, LiveRoom, PublicProfile } from "@/lib/types";
 import { SignPanel } from "@/app/(app)/live/[conversationId]/SignPanel";
 
-const ICE: RTCConfiguration = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+/**
+ * STUN για τη διαδρομή μέσα από router. Προαιρετικά TURN (ρελέ) από το env, για δίκτυα όπου οι συσκευές δεν
+ * «βλέπουν» η μία την άλλη (hotspot, Wi-Fi με απομόνωση). Το TURN δεν βλέπει περιεχόμενο: το βίντεο είναι
+ * κρυπτογραφημένο από άκρη σε άκρη (DTLS-SRTP).
+ */
+const TURN_URLS = process.env.NEXT_PUBLIC_TURN_URLS?.split(",").filter(Boolean) ?? [];
+const ICE: RTCConfiguration = {
+  iceServers: [
+    { urls: "stun:stun.l.google.com:19302" },
+    ...(TURN_URLS.length
+      ? [{ urls: TURN_URLS, username: process.env.NEXT_PUBLIC_TURN_USERNAME, credential: process.env.NEXT_PUBLIC_TURN_CREDENTIAL }]
+      : []),
+  ],
+};
 const PARTIAL_THROTTLE_MS = 150;
 
 type Phase = "starting" | "waiting" | "connected" | "ended" | "error";
 
-/** Διάγνωση κλήσης: μόνο με localStorage["unify-debug-call"] = "1". Ποτέ περιεχόμενο, μόνο καταστάσεις. */
+/**
+ * Διάγνωση κλήσης: ΜΟΝΟ καταστάσεις, ποτέ περιεχόμενο. Στο development πάει και στον server
+ * (/api/dev/call-log), για να φαίνεται τι κάνει και το κινητό. Αλλού μόνο με localStorage["unify-debug-call"] = "1".
+ */
+const DEV = process.env.NODE_ENV === "development";
+const debugQueue: unknown[] = [];
+let debugTimer: number | undefined;
+function deviceTag() {
+  const ua = navigator.userAgent;
+  const os = /iPhone|iPad/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac/.test(ua) ? "Mac" : "other";
+  return `${os}·${window.location.hostname === "localhost" ? "localhost" : "lan"}`;
+}
 function debug(...args: unknown[]) {
   try {
     if (localStorage.getItem("unify-debug-call") === "1") console.info("[call]", ...args);
   } catch {
     /* χωρίς storage: χωρίς διάγνωση */
   }
+  if (!DEV) return;
+  debugQueue.push(args);
+  window.clearTimeout(debugTimer);
+  debugTimer = window.setTimeout(() => {
+    const items = debugQueue.splice(0);
+    void fetch("/api/dev/call-log", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ device: deviceTag(), items }),
+      keepalive: true,
+    }).catch(() => {});
+  }, 400);
+}
+
+/** Τύπος μιας διαδρομής ICE, χωρίς τίποτα άλλο: host/srflx/relay, udp/tcp, IPv4/IPv6/mDNS. */
+function describeCandidate(candidate: string) {
+  const parts = candidate.split(" ");
+  const address = parts[4] ?? "";
+  const kind = address.endsWith(".local") ? "mdns" : address.includes(":") ? "ipv6" : "ipv4";
+  return `${parts[7] ?? "?"}/${parts[2]?.toLowerCase() ?? "?"}/${kind}${kind === "ipv4" ? `:${address}` : ""}`;
 }
 
 function isLocalHost() {
@@ -86,15 +130,30 @@ export function Call({ params }: { params: Promise<{ conversationId: string }> }
     const peer = new RTCPeerConnection(ICE);
     pc.current = peer;
     local.current?.getTracks().forEach((t) => peer.addTrack(t, local.current as MediaStream));
-    peer.ontrack = ({ streams }) => {
+    peer.ontrack = ({ track, streams }) => {
+      debug("track", track.kind);
       const video = remoteVideo.current;
       if (video && streams[0] && video.srcObject !== streams[0]) {
         video.srcObject = streams[0];
-        video.play().catch(() => setNeedsTap(true));
+        video.muted = false;
+        video.play().then(
+          () => debug("play", "ok"),
+          (e) => {
+            // iPhone/Safari: χωρίς πάτημα δεν παίζει ΜΕ ήχο. Παίζουμε βουβά (να φαίνεται η εικόνα) και
+            // ζητάμε ένα πάτημα για τον ήχο.
+            debug("play", "blocked", e instanceof DOMException ? e.name : "error");
+            video.muted = true;
+            void video.play().catch(() => {});
+            setNeedsTap(true);
+          },
+        );
       }
     };
     peer.onicecandidate = ({ candidate }) => {
-      if (candidate) signal.current?.send({ kind: "candidate", candidate: candidate.toJSON() });
+      if (candidate) {
+        debug("local candidate", describeCandidate(candidate.candidate));
+        signal.current?.send({ kind: "candidate", candidate: candidate.toJSON() });
+      } else debug("local candidates done");
     };
     peer.oniceconnectionstatechange = () => debug("ice", peer.iceConnectionState);
     peer.onicegatheringstatechange = () => debug("gathering", peer.iceGatheringState);
@@ -105,7 +164,9 @@ export function Call({ params }: { params: Promise<{ conversationId: string }> }
         setPhase("connected");
         live.current.announce(`Η κλήση συνδέθηκε${live.current.other ? ` ${withPerson(live.current.other)}` : ""}.`);
       } else if (peer.connectionState === "failed") {
-        setError("Η σύνδεση βίντεο δεν έγινε. Ελέγξτε ότι είστε στο ίδιο Wi-Fi και πάτα ξανά «Κλήση».");
+        setError(
+          "Η σύνδεση βίντεο δεν έγινε: οι δύο συσκευές δεν βρήκαν δρόμο η μία προς την άλλη. Αν το ένα κινητό κάνει hotspot στο άλλο, η κλήση ανάμεσά τους δεν περνά: συνδέστε και τις δύο συσκευές σε άλλο Wi-Fi ή hotspot, και ξαναμπείτε στην κλήση.",
+        );
         setPhase("error");
       }
     };
@@ -153,6 +214,7 @@ export function Call({ params }: { params: Promise<{ conversationId: string }> }
         return;
       }
       if (s.kind === "candidate") {
+        debug("remote candidate", describeCandidate(s.candidate.candidate ?? ""));
         const peer = pc.current;
         if (peer?.remoteDescription) await peer.addIceCandidate(s.candidate).catch((e) => debug("candidate error", String(e)));
         else pendingCandidates.current.push(s.candidate);
@@ -203,6 +265,7 @@ export function Call({ params }: { params: Promise<{ conversationId: string }> }
         local.current = stream;
         if (localVideo.current) localVideo.current.srcObject = stream;
 
+        debug("start", { turn: TURN_URLS.length > 0, secure: window.isSecureContext });
         // Δεν φτιάχνουμε σύνδεση ακόμα: λέμε «hello», και όποιος ήδη περιμένει ξεκινά την προσφορά.
         signal.current = joinCall(conversationId, (s) => void onSignal(s), () => signal.current?.send({ kind: "hello" }));
         setPhase("waiting");
@@ -264,6 +327,33 @@ export function Call({ params }: { params: Promise<{ conversationId: string }> }
     );
   }
 
+  // Διάγνωση (μόνο development): κάθε 3″ για 30″ από τη στιγμή που ξεκινά η σύνδεση, τι φτάνει πραγματικά.
+  useEffect(() => {
+    if (!DEV || phase === "starting" || phase === "error") return;
+    let n = 0;
+    const t = window.setInterval(async () => {
+      const peer = pc.current;
+      if (!peer || ++n > 10) return window.clearInterval(t);
+      const stats = await peer.getStats().catch(() => null);
+      if (!stats) return;
+      let video: { bytes?: number; frames?: number } = {};
+      let pair = "none";
+      const byId = new Map<string, RTCStats & Record<string, unknown>>();
+      stats.forEach((r) => byId.set(r.id, r as RTCStats & Record<string, unknown>));
+      stats.forEach((r) => {
+        const x = r as RTCStats & Record<string, unknown>;
+        if (x.type === "inbound-rtp" && x.kind === "video") video = { bytes: x.bytesReceived as number, frames: x.framesDecoded as number };
+        if (x.type === "candidate-pair" && x.nominated) {
+          const l = byId.get(x.localCandidateId as string);
+          const rem = byId.get(x.remoteCandidateId as string);
+          pair = `${x.state} ${l?.candidateType}/${l?.protocol} → ${rem?.candidateType}/${rem?.protocol}`;
+        }
+      });
+      debug("stats", { ice: peer.iceConnectionState, pair, video, muted: remoteVideo.current?.muted, paused: remoteVideo.current?.paused });
+    }, 3000);
+    return () => window.clearInterval(t);
+  }, [phase]);
+
   // Χρόνος κλήσης
   useEffect(() => {
     if (phase !== "connected") return;
@@ -271,14 +361,28 @@ export function Call({ params }: { params: Promise<{ conversationId: string }> }
     return () => window.clearInterval(t);
   }, [phase]);
 
-  // QR για δεύτερη συσκευή: μπαίνει ως το άλλο demo πρόσωπο.
+  // QR για δεύτερη συσκευή: μπαίνει ως το άλλο demo πρόσωπο. Από το «localhost» το κινητό δεν φτάνει τον
+  // υπολογιστή: τότε παίρνουμε την https διεύθυνση του τοπικού δικτύου (scripts/phone-https.mjs). Ξαναδοκιμάζει
+  // κάθε φορά που ανοίγει το παράθυρο του QR (αν ξεκίνησε το script στο μεταξύ).
   useEffect(() => {
-    if (!other) return;
-    const base = isLocalHost() ? process.env.NEXT_PUBLIC_SITE_URL || "" : window.location.origin;
-    if (!base) return;
-    const url = `${base.replace(/\/$/, "")}/call/join?c=${encodeURIComponent(conversationId)}&as=${encodeURIComponent(other.id)}`;
-    QRCode.toDataURL(url, { margin: 1, width: 220 }).then((image) => setQr({ url, image }), () => setQr(null));
-  }, [other, conversationId]);
+    if (!other || !showQr) return;
+    let alive = true;
+    (async () => {
+      let base = isLocalHost() ? process.env.NEXT_PUBLIC_SITE_URL || "" : window.location.origin;
+      if (!base) {
+        const res = await fetch("/api/dev/phone-url").catch(() => null);
+        base = ((await res?.json().catch(() => null)) as { url?: string | null } | null)?.url ?? "";
+      }
+      if (!alive) return;
+      if (!base) return setQr(null);
+      const url = `${base.replace(/\/$/, "")}/call/join?c=${encodeURIComponent(conversationId)}&as=${encodeURIComponent(other.id)}`;
+      const image = await QRCode.toDataURL(url, { margin: 1, width: 220 }).catch(() => null);
+      if (alive) setQr(image ? { url, image } : null);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [other, conversationId, showQr]);
 
   const duration = `${String(Math.floor(elapsed / 60)).padStart(2, "0")}:${String(elapsed % 60).padStart(2, "0")}`;
   const otherName = other?.displayName ?? "";
@@ -346,7 +450,11 @@ export function Call({ params }: { params: Promise<{ conversationId: string }> }
             block
             icon="play"
             onClick={() => {
-              void remoteVideo.current?.play();
+              const video = remoteVideo.current;
+              if (video) {
+                video.muted = false;
+                void video.play().catch(() => {});
+              }
               setNeedsTap(false);
             }}
           >
@@ -363,15 +471,19 @@ export function Call({ params }: { params: Promise<{ conversationId: string }> }
               <p className="gf-alert__text" style={{ fontSize: 16 }}>
                 Σκάναρε με την κάμερα του κινητού: μπαίνεις ως {otherName} και η κλήση συνδέεται.
               </p>
-              <p style={{ fontSize: 13, wordBreak: "break-all" }}>{qr.url}</p>
+              <p style={{ fontSize: 14, wordBreak: "break-all" }}>{qr.url}</p>
+              <p style={{ fontSize: 14 }}>
+                Στο κινητό θα δεις «Μη ασφαλής σύνδεση»: πάτα «Για προχωρημένους» και «Συνέχεια» (το πιστοποιητικό είναι
+                δικό μας, για το τοπικό δίκτυο).
+              </p>
               <Button size="md" variant="outline" onClick={() => void navigator.clipboard?.writeText(qr.url)}>
                 Αντιγραφή συνδέσμου
               </Button>
             </div>
           ) : (
             <p className="gf-alert__text" style={{ fontSize: 16 }}>
-              Για το κινητό χρειάζεται διεύθυνση https (η κάμερα δεν ανοίγει αλλιώς). Άνοιξε την εφαρμογή από το https
-              tunnel, ή όρισε NEXT_PUBLIC_SITE_URL, και το QR θα εμφανιστεί εδώ.
+              Το κινητό χρειάζεται https για να ανοίξει την κάμερα. Στον υπολογιστή τρέξε «node scripts/phone-https.mjs»,
+              με το κινητό στο ίδιο Wi-Fi ή hotspot, και άνοιξε ξανά αυτό το παράθυρο: το QR θα εμφανιστεί εδώ.
             </p>
           )}
         </section>
